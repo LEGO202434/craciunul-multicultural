@@ -7,6 +7,8 @@
 
   E.mount({ canvas: $('#game'), stage: $('#stage'), panel: $('#panel'), controls: $('#controls'), dom: $('#quiz') });
   E.setMute(E.isMuted());
+  // browsers only allow sound after the first tap / key press
+  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => E.music.enable(), { once: true });
   document.addEventListener('click', (e) => {
     if (e.target.closest('.mute')) { E.setMute(!E.isMuted()); if (!E.isMuted()) E.sfx.clack(); return; }
     const b = e.target.closest('[data-go]'); if (b) location.hash = b.dataset.go;

@@ -43,7 +43,7 @@ const E = (() => {
     gn.gain.setValueAtTime(0.0001, t);
     gn.gain.exponentialRampToValueAtTime(vol, t + (o.attack || 0.005));
     gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(gn); gn.connect(master); osc.start(t); osc.stop(t + dur + 0.05);
+    osc.connect(gn); gn.connect(o.out || master); osc.start(t); osc.stop(t + dur + 0.05);
   }
   function noise(dur, o = {}) {
     const a = audio(); if (!a || muted) return;
@@ -77,6 +77,39 @@ const E = (() => {
     });
   }
   const now = () => (ac ? ac.currentTime : performance.now() / 1000);
+
+  /* Background music: an original endless loop in the Japanese "in" (miyako-bushi) scale –
+     koto-like plucks, a soft shō-like drone and a quiet taiko on each bar. */
+  const music = (() => {
+    const SC = [52, 53, 57, 59, 60, 64, 65, 69, 71, 72, 76], BEAT = 0.7;
+    let want = false, on = false, timer = 0, next = 0, step = 0, gain = null, mel = null;
+    function makeMelody() {
+      let s = 1225, i = 5; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+      const ph = () => { const o = []; for (let b = 0; b < 16; b++) { if (b % 4 === 3 && r() < 0.5) { o.push(null); continue; } i = Math.max(1, Math.min(10, i + [-2, -1, -1, 1, 1, 2][Math.floor(r() * 6)])); if (b === 15) i = 5; o.push(SC[i]); } return o; };
+      const A = ph(), B = ph(); return [...A, ...A, ...B, ...A];
+    }
+    function tick() {
+      if (!on || !ac) return;
+      if (next < ac.currentTime - 0.1) next = ac.currentTime + 0.05; // tab was in background
+      while (next < ac.currentTime + 1.2) {
+        const at = next - ac.currentTime, m = mel[step % mel.length];
+        if (m) { tone(midi(m), 1.8, { type: 'triangle', vol: 0.14, at, attack: 0.004, out: gain }); tone(midi(m) * 2, 0.22, { type: 'square', vol: 0.012, at, out: gain }); }
+        if (step % 2 === 1 && Math.random() < 0.3 && m) tone(midi(m + 12), 0.5, { type: 'triangle', vol: 0.05, at: at + BEAT / 2, out: gain });
+        if (step % 4 === 0) tone(90, 0.5, { vol: 0.28, slide: 0.5, at, out: gain });
+        if (step % 16 === 0) [40, 47, 52, 59].forEach((n) => tone(midi(n), BEAT * 16, { vol: 0.03, attack: 2, at, out: gain }));
+        step++; next += BEAT;
+      }
+    }
+    function start() {
+      if (!want || on || !audio()) return;
+      on = true; mel = mel || makeMelody();
+      if (!gain) { gain = ac.createGain(); gain.connect(master); }
+      gain.gain.cancelScheduledValues(ac.currentTime); gain.gain.setValueAtTime(0.5, ac.currentTime);
+      next = ac.currentTime + 0.1; tick(); timer = setInterval(tick, 250);
+    }
+    function stop() { if (!on) return; on = false; clearInterval(timer); gain.gain.setTargetAtTime(0, ac.currentTime, 0.08); }
+    return { enable() { want = true; if (!cur || !cur.noMusic) start(); }, start, stop };
+  })();
 
   /* ---------------- Art helpers (woodblock style, all drawn in code) ---------------- */
   function circ(c, x, y, r, fill, lw, st = C.ink) {
@@ -456,7 +489,7 @@ const E = (() => {
   }
 
   function run(def, endCb) {
-    stop(); cur = def; onEnd = endCb;
+    stop(); cur = def; onEnd = endCb; if (def.noMusic) music.stop();
     cv.classList.toggle('hidden', !!def.dom); domEl.classList.toggle('hidden', !def.dom); domEl.innerHTML = '';
     fitView(); g = newG(); if (!def.dom) def.init(g);
     last = performance.now(); raf = requestAnimationFrame(frame);
@@ -469,7 +502,7 @@ const E = (() => {
     if (cur.begin) cur.begin(g);
   }
   function stop() {
-    cancelAnimationFrame(raf); raf = 0; cur = null; g = null; hidePanel();
+    cancelAnimationFrame(raf); raf = 0; cur = null; g = null; hidePanel(); music.start();
     if (ctrlEl) ctrlEl.innerHTML = '';
     if (domEl) domEl.innerHTML = '';
   }
@@ -479,7 +512,7 @@ const E = (() => {
 
   return {
     TAU, rand, randi, clamp, pick, segDist, isTouch, C, art: A, txt,
-    sfx, tone, noise, audio, now, midi, setMute, isMuted: () => muted,
+    sfx, tone, noise, audio, now, midi, music, setMute, isMuted: () => muted,
     games, byId, register, mount, run, begin, stop, KEYS, held,
     panel: (html, fn) => showPanel(html, fn, g), hidePanel,
   };

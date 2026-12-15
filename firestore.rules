@@ -16,7 +16,7 @@ service cloud.firestore {
     match /duel/{id}    { allow read: if true; allow create: if ok(100, 2000);     allow update, delete: if false; }
     match /runner/{id}  { allow read: if true; allow create: if ok(0, 200000);     allow update, delete: if false; }
     match /defense/{id} { allow read: if true; allow create: if ok(0, 1099999);    allow update, delete: if false; }
-    match /rhythm/{id}  { allow read: if true; allow create: if ok(0, 100000);     allow update, delete: if false; }
+    match /rhythm/{id}  { allow read: if true; allow create: if ok(0, 2000000);    allow update, delete: if false; }
     match /rpg/{id}     { allow read: if true; allow create: if ok(0, 49999);      allow update, delete: if false; }
   }
 }
