@@ -51,7 +51,7 @@ const E = (() => {
     const src = a.createBufferSource(), f = a.createBiquadFilter(), gn = a.createGain();
     src.buffer = noiseBuf; f.type = o.filter || 'bandpass'; f.frequency.value = o.freq || 1000; f.Q.value = o.q || 1;
     gn.gain.setValueAtTime(o.vol || 0.3, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(f); f.connect(gn); gn.connect(master); src.start(t); src.stop(t + dur + 0.05);
+    src.connect(f); f.connect(gn); gn.connect(o.out || master); src.start(t); src.stop(t + dur + 0.05);
   }
   const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
   const sfx = {
@@ -78,34 +78,52 @@ const E = (() => {
   }
   const now = () => (ac ? ac.currentTime : performance.now() / 1000);
 
-  /* Background music: an original endless loop in the Japanese "in" (miyako-bushi) scale –
-     koto-like plucks, a soft shō-like drone and a quiet taiko on each bar. */
+  /* Background music: "Jingle Bells" (J. Pierpont, 1857 – public domain) arranged in code in Japanese style:
+     koto-like plucks, shamisen-like bass, taiko and sleigh bells, followed by a short interlude
+     in the Japanese "in" scale. Everything is synthesized, so there is no recording and no copyright issue. */
   const music = (() => {
-    const SC = [52, 53, 57, 59, 60, 64, 65, 69, 71, 72, 76], BEAT = 0.7;
-    let want = false, on = false, timer = 0, next = 0, step = 0, gain = null, mel = null;
-    function makeMelody() {
-      let s = 1225, i = 5; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-      const ph = () => { const o = []; for (let b = 0; b < 16; b++) { if (b % 4 === 3 && r() < 0.5) { o.push(null); continue; } i = Math.max(1, Math.min(10, i + [-2, -1, -1, 1, 1, 2][Math.floor(r() * 6)])); if (b === 15) i = 5; o.push(SC[i]); } return o; };
-      const A = ph(), B = ph(); return [...A, ...A, ...B, ...A];
+    const B = 0.5; // seconds per beat (120 bpm)
+    // [note, beats]; 0 = rest
+    const JB = [[64, 1], [64, 1], [64, 2], [64, 1], [64, 1], [64, 2], [64, 1], [67, 1], [60, 1.5], [62, 0.5], [64, 4],
+      [65, 1], [65, 1], [65, 1.5], [65, 0.5], [65, 1], [64, 1], [64, 1], [64, 0.5], [64, 0.5], [64, 1], [62, 1], [62, 1], [64, 1], [62, 2], [67, 2],
+      [64, 1], [64, 1], [64, 2], [64, 1], [64, 1], [64, 2], [64, 1], [67, 1], [60, 1.5], [62, 0.5], [64, 4],
+      [65, 1], [65, 1], [65, 1.5], [65, 0.5], [65, 1], [64, 1], [64, 1], [64, 0.5], [64, 0.5], [67, 1], [67, 1], [65, 1], [62, 1], [60, 4]];
+    const ROOTS = [48, 48, 48, 48, 53, 48, 55, 55, 48, 48, 48, 48, 53, 48, 55, 48]; // one per bar
+    const IN = [[76, 1], [77, 1], [81, 2], [83, 1], [81, 1], [77, 2], [76, 1], [72, 1], [71, 2], [69, 4],
+      [71, 1], [72, 1], [76, 2], [77, 1], [76, 1], [72, 1], [71, 1], [69, 1], [71, 1], [64, 2], [0, 4]];
+    function build() {
+      const ev = []; let t = 0;
+      const mel = (seq, oct, vol) => { for (const [m, d] of seq) { if (m) ev.push({ t, f: (at) => { tone(midi(m + oct), Math.max(0.5, d * B * 1.4), { type: 'triangle', vol, at, attack: 0.004, out: gain }); tone(midi(m + oct) * 2, 0.2, { type: 'square', vol: vol * 0.1, at, out: gain }); } }); t += d; } };
+      mel(JB, 12, 0.14); const jbLen = t;
+      for (let b = 0; b < 16; b++) {
+        const t0 = b * 4, r = ROOTS[b];
+        ev.push({ t: t0, f: (at) => tone(90, 0.5, { vol: 0.25, slide: 0.5, at, out: gain }) });
+        for (const k of [0, 2]) ev.push({ t: t0 + k, f: (at) => tone(midi(r), 0.7, { type: 'triangle', vol: 0.12, at, attack: 0.003, out: gain }) });
+        for (let k = 0; k < 4; k++) ev.push({ t: t0 + k + 0.5, f: (at) => noise(0.07, { vol: 0.08, freq: 7500, q: 2, filter: 'highpass', at, out: gain }) });
+      }
+      t = jbLen; const t1 = t; mel(IN, 0, 0.13);
+      for (let k = 0; t1 + k < t; k += 4) ev.push({ t: t1 + k, f: (at) => tone(90, 0.5, { vol: 0.2, slide: 0.5, at, out: gain }) });
+      ev.push({ t: t1, f: (at) => [40, 47, 52, 59].forEach((n) => tone(midi(n), (t - t1) * B, { vol: 0.03, attack: 2, at, out: gain })) });
+      ev.sort((a, b) => a.t - b.t);
+      return { ev, len: t };
     }
+    let want = false, on = false, timer = 0, start0 = 0, idx = 0, loop = 0, gain = null, song = null;
     function tick() {
       if (!on || !ac) return;
-      if (next < ac.currentTime - 0.1) next = ac.currentTime + 0.05; // tab was in background
-      while (next < ac.currentTime + 1.2) {
-        const at = next - ac.currentTime, m = mel[step % mel.length];
-        if (m) { tone(midi(m), 1.8, { type: 'triangle', vol: 0.14, at, attack: 0.004, out: gain }); tone(midi(m) * 2, 0.22, { type: 'square', vol: 0.012, at, out: gain }); }
-        if (step % 2 === 1 && Math.random() < 0.3 && m) tone(midi(m + 12), 0.5, { type: 'triangle', vol: 0.05, at: at + BEAT / 2, out: gain });
-        if (step % 4 === 0) tone(90, 0.5, { vol: 0.28, slide: 0.5, at, out: gain });
-        if (step % 16 === 0) [40, 47, 52, 59].forEach((n) => tone(midi(n), BEAT * 16, { vol: 0.03, attack: 2, at, out: gain }));
-        step++; next += BEAT;
+      for (;;) {
+        const e = song.ev[idx], t = start0 + (loop * song.len + e.t) * B;
+        if (t > ac.currentTime + 1.2) break;
+        if (t > ac.currentTime - 0.05) e.f(t - ac.currentTime); // skip notes missed while the tab was hidden
+        if (++idx >= song.ev.length) { idx = 0; loop++; }
       }
     }
     function start() {
       if (!want || on || !audio()) return;
-      on = true; mel = mel || makeMelody();
+      on = true;
       if (!gain) { gain = ac.createGain(); gain.connect(master); }
+      song = song || build();
       gain.gain.cancelScheduledValues(ac.currentTime); gain.gain.setValueAtTime(0.5, ac.currentTime);
-      next = ac.currentTime + 0.1; tick(); timer = setInterval(tick, 250);
+      start0 = ac.currentTime + 0.1; idx = 0; loop = 0; tick(); timer = setInterval(tick, 250);
     }
     function stop() { if (!on) return; on = false; clearInterval(timer); gain.gain.setTargetAtTime(0, ac.currentTime, 0.08); }
     return { enable() { want = true; if (!cur || !cur.noMusic) start(); }, start, stop };

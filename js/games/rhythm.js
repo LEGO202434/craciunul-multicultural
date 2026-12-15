@@ -63,7 +63,7 @@
     if (!best) { if (st > 0) { hurt(g, 0.5); judge(g, 'Greșit!', E.C.red2); } return; }
     best.done = true; const perfect = bd <= 0.07;
     g.combo++; g.maxc = Math.max(g.maxc, g.combo); g.cnt[perfect ? 'p' : 'b']++;
-    g.hp = Math.min(MAXHP, g.hp + 0.3);
+    if (g.combo >= 15) g.hp = Math.min(MAXHP, g.hp + 0.3);
     g.score += (perfect ? 100 : 50) + Math.min(g.combo, 50) * 2;
     judge(g, perfect ? 'Perfect!' : 'Bine!', perfect ? E.C.gold2 : '#fff');
     g.burst(laneX(g, l), hitY(g), [COLS[l], '#fff', E.C.gold2], perfect ? 16 : 8, perfect ? 260 : 160, { gr: 300 });
@@ -72,7 +72,7 @@
   E.register({
     id: 'rhythm', name: 'Ritm kabuki', noMusic: true,
     goal: 'Apasă săgețile exact când ajung la linie, în ritmul muzicii japoneze. Muzica nu se oprește până nu pierzi!',
-    how: { touch: 'Atinge coloana săgeții exact când săgeata ajunge la conturul de jos. Săgețile ratate sau atingerile greșite îți scad viața. Muzica devine tot mai rapidă!', keys: 'Apasă săgețile ← ↓ ↑ → (sau A S W D) exact când săgeata ajunge la conturul de jos. Săgețile ratate sau apăsările greșite îți scad viața. Muzica devine tot mai rapidă!' },
+    how: { touch: 'Atinge coloana săgeții exact când săgeata ajunge la conturul de jos. Săgețile ratate sau atingerile greșite îți scad viața; viața crește la loc doar de la combo 15 în sus. Muzica devine tot mai rapidă!', keys: 'Apasă săgețile ← ↓ ↑ → (sau A S W D) exact când săgeata ajunge la conturul de jos. Săgețile ratate sau apăsările greșite îți scad viața; viața crește la loc doar de la combo 15 în sus. Muzica devine tot mai rapidă!' },
     view: { H: 640, min: 0.5, max: 1.4 },
     lb: { order: 'desc', crit: 'Cele mai multe puncte (precizia e afișată)', fmt: (r) => `${r.score} p` + (r.extra && r.extra.acc != null ? ` · ${r.extra.acc}%` : '') },
     preview(c, W, H, t) {
