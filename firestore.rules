@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // A score: { name: 2–20 chars, score: number in range, extra: small map, ts: server time }
+    function ok(minS, maxS) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name', 'score', 'extra', 'ts'])
+        && d.keys().hasAll(['name', 'score', 'ts'])
+        && d.name is string && d.name.size() >= 2 && d.name.size() <= 20
+        && d.score is number && d.score >= minS && d.score <= maxS
+        && (!('extra' in d) || (d.extra is map && d.extra.size() <= 4))
+        && d.ts == request.time;
+    }
+    match /catch/{id}   { allow read: if true; allow create: if ok(0, 300);        allow update, delete: if false; }
+    match /slice/{id}   { allow read: if true; allow create: if ok(0, 20000);      allow update, delete: if false; }
+    match /duel/{id}    { allow read: if true; allow create: if ok(100, 2000);     allow update, delete: if false; }
+    match /runner/{id}  { allow read: if true; allow create: if ok(0, 200000);     allow update, delete: if false; }
+    match /defense/{id} { allow read: if true; allow create: if ok(0, 1099999);    allow update, delete: if false; }
+    match /rhythm/{id}  { allow read: if true; allow create: if ok(0, 100000);     allow update, delete: if false; }
+    match /rpg/{id}     { allow read: if true; allow create: if ok(0, 49999);      allow update, delete: if false; }
+  }
+}
