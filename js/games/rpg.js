@@ -116,12 +116,14 @@
     },
     draw(g, c) {
       const W = g.W, H = g.H, { s, gy, mx, fx } = pos(g), f = g.foe;
-      A.sky(c, W, H, { gy });
-      A.rect(c, 0, gy, W, H - gy, '#b07a45');
-      c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2;
-      for (let y = gy + 18; y < H; y += 18) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
-      c.strokeStyle = E.C.ink; c.lineWidth = 4; c.beginPath(); c.moveTo(0, gy); c.lineTo(W, gy); c.stroke();
-      A.stripes(c, 0, 0, W, 30, 30);
+      A.cache(c, 'rpg', W, H, (c) => {
+        A.sky(c, W, H, { gy });
+        A.rect(c, 0, gy, W, H - gy, '#b07a45');
+        c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2;
+        for (let y = gy + 18; y < H; y += 18) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+        c.strokeStyle = E.C.ink; c.lineWidth = 4; c.beginPath(); c.moveTo(0, gy); c.lineTo(W, gy); c.stroke();
+        A.stripes(c, 0, 0, W, 30, 30);
+      });
       A.lantern(c, W * 0.08, 30, 24, g.t); A.lantern(c, W * 0.92, 30, 24, g.t + 1);
       if (f.charged) { c.globalAlpha = 0.3 + 0.2 * Math.sin(g.t * 12); A.circ(c, fx, gy - 55 * s, 70 * s, E.C.red2); c.globalAlpha = 1; }
       if (!(g.me.flash > 0 && Math.floor(g.t * 30) % 2)) A.person(c, mx, gy, s, { head: 'santa', sword: true, pose: g.me.lunge > 0 ? 'attack' : 'stand', rot: -(g.me.dead || 0) * 1.3, t: g.t });

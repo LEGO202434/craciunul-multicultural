@@ -10,6 +10,11 @@ Merge pe telefon, tabletă și calculator, fără cont și fără instalare.
 - `firestore.rules` – regulile de securitate pentru baza de date
 - `qr.png` – codul QR către site
 
+## Muzica
+`assets/music/craciun.mp3` – „クリスマスは君のもの！” de ©️techan (Ohana Music Spot),
+https://www.youtube.com/watch?v=xObil0cVB-I , licență Creative Commons Attribution (CC BY).
+Dacă o folosești și pe afiș, în prezentare sau pe scenă, scrie „©️techan” (cererea autorului).
+
 ## Cum schimb întrebările quiz-ului
 Deschide `js/quiz-questions.js`. Fiecare întrebare are `intrebare`, `variante` (2–4),
 `corect` (1 = prima variantă) și `explicatie`. Salvează și publică din nou.

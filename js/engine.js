@@ -54,10 +54,26 @@ const E = (() => {
     src.connect(f); f.connect(gn); gn.connect(o.out || master); src.start(t); src.stop(t + dur + 0.05);
   }
   const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  // Plucked string (Karplus-Strong): sounds like a koto / shamisen instead of an electronic beep.
+  const ksCache = {};
+  function koto(freq, at = 0, vol = 0.5, out) {
+    const a = audio(); if (!a || muted) return;
+    const key = Math.round(freq * 10);
+    let buf = ksCache[key];
+    if (!buf) {
+      const sr = a.sampleRate, n = Math.floor(sr * 2), p = Math.max(2, Math.round(sr / freq));
+      buf = ksCache[key] = a.createBuffer(1, n, sr); const d = buf.getChannelData(0);
+      for (let i = 0; i < p; i++) d[i] = Math.random() * 2 - 1;
+      for (let i = 1; i < p; i++) d[i] = (d[i] + d[i - 1]) * 0.5; // softer attack
+      for (let i = p; i < n; i++) d[i] = (d[i - p] + d[i - p + 1]) * 0.4975;
+    }
+    const src = a.createBufferSource(), gn = a.createGain(), t = a.currentTime + at;
+    src.buffer = buf; gn.gain.value = vol; src.connect(gn); gn.connect(out || master); src.start(t);
+  }
   const sfx = {
     taiko: (at = 0, v = 1) => { tone(95, 0.45, { vol: 0.9 * v, slide: 0.5, at }); noise(0.1, { vol: 0.35 * v, freq: 180, at }); },
     clack: (at = 0, v = 1) => { noise(0.05, { vol: 0.7 * v, freq: 2600, q: 6, at }); tone(1900, 0.04, { type: 'square', vol: 0.06 * v, at }); },
-    pluck: (m, at = 0, v = 1) => { tone(midi(m), 0.6, { type: 'triangle', vol: 0.3 * v, at, attack: 0.003 }); tone(midi(m) * 2, 0.18, { type: 'square', vol: 0.035 * v, at, attack: 0.002 }); },
+    pluck: (m, at = 0, v = 1) => koto(midi(m), at, 0.55 * v),
     bell: (at = 0, v = 1) => noise(0.06, { vol: 0.18 * v, freq: 7000, q: 2, filter: 'highpass', at }),
     slice: () => noise(0.14, { vol: 0.4, freq: 3000, filter: 'highpass' }),
     swoosh: () => noise(0.22, { vol: 0.3, freq: 1200, q: 0.7 }),
@@ -71,6 +87,7 @@ const E = (() => {
   function setMute(m) {
     muted = m; localStorage.setItem('cm_mute', m ? '1' : '0');
     if (master) master.gain.value = m ? 0 : 0.7;
+    music.mute(m);
     document.querySelectorAll('.mute').forEach((b) => {
       b.textContent = m ? '🔇' : '🔊';
       b.setAttribute('aria-label', m ? 'Pornește sunetul' : 'Oprește sunetul');
@@ -78,55 +95,17 @@ const E = (() => {
   }
   const now = () => (ac ? ac.currentTime : performance.now() / 1000);
 
-  /* Background music: "Jingle Bells" (J. Pierpont, 1857 – public domain) arranged in code in Japanese style:
-     koto-like plucks, shamisen-like bass, taiko and sleigh bells, followed by a short interlude
-     in the Japanese "in" scale. Everything is synthesized, so there is no recording and no copyright issue. */
+  /* Background music: "クリスマスは君のもの！" by techan (Ohana Music Spot), CC BY –
+     https://www.youtube.com/watch?v=xObil0cVB-I . Credit is shown on the home screen. */
   const music = (() => {
-    const B = 0.5; // seconds per beat (120 bpm)
-    // [note, beats]; 0 = rest
-    const JB = [[64, 1], [64, 1], [64, 2], [64, 1], [64, 1], [64, 2], [64, 1], [67, 1], [60, 1.5], [62, 0.5], [64, 4],
-      [65, 1], [65, 1], [65, 1.5], [65, 0.5], [65, 1], [64, 1], [64, 1], [64, 0.5], [64, 0.5], [64, 1], [62, 1], [62, 1], [64, 1], [62, 2], [67, 2],
-      [64, 1], [64, 1], [64, 2], [64, 1], [64, 1], [64, 2], [64, 1], [67, 1], [60, 1.5], [62, 0.5], [64, 4],
-      [65, 1], [65, 1], [65, 1.5], [65, 0.5], [65, 1], [64, 1], [64, 1], [64, 0.5], [64, 0.5], [67, 1], [67, 1], [65, 1], [62, 1], [60, 4]];
-    const ROOTS = [48, 48, 48, 48, 53, 48, 55, 55, 48, 48, 48, 48, 53, 48, 55, 48]; // one per bar
-    const IN = [[76, 1], [77, 1], [81, 2], [83, 1], [81, 1], [77, 2], [76, 1], [72, 1], [71, 2], [69, 4],
-      [71, 1], [72, 1], [76, 2], [77, 1], [76, 1], [72, 1], [71, 1], [69, 1], [71, 1], [64, 2], [0, 4]];
-    function build() {
-      const ev = []; let t = 0;
-      const mel = (seq, oct, vol) => { for (const [m, d] of seq) { if (m) ev.push({ t, f: (at) => { tone(midi(m + oct), Math.max(0.5, d * B * 1.4), { type: 'triangle', vol, at, attack: 0.004, out: gain }); tone(midi(m + oct) * 2, 0.2, { type: 'square', vol: vol * 0.1, at, out: gain }); } }); t += d; } };
-      mel(JB, 12, 0.14); const jbLen = t;
-      for (let b = 0; b < 16; b++) {
-        const t0 = b * 4, r = ROOTS[b];
-        ev.push({ t: t0, f: (at) => tone(90, 0.5, { vol: 0.25, slide: 0.5, at, out: gain }) });
-        for (const k of [0, 2]) ev.push({ t: t0 + k, f: (at) => tone(midi(r), 0.7, { type: 'triangle', vol: 0.12, at, attack: 0.003, out: gain }) });
-        for (let k = 0; k < 4; k++) ev.push({ t: t0 + k + 0.5, f: (at) => noise(0.07, { vol: 0.08, freq: 7500, q: 2, filter: 'highpass', at, out: gain }) });
-      }
-      t = jbLen; const t1 = t; mel(IN, 0, 0.13);
-      for (let k = 0; t1 + k < t; k += 4) ev.push({ t: t1 + k, f: (at) => tone(90, 0.5, { vol: 0.2, slide: 0.5, at, out: gain }) });
-      ev.push({ t: t1, f: (at) => [40, 47, 52, 59].forEach((n) => tone(midi(n), (t - t1) * B, { vol: 0.03, attack: 2, at, out: gain })) });
-      ev.sort((a, b) => a.t - b.t);
-      return { ev, len: t };
-    }
-    let want = false, on = false, timer = 0, start0 = 0, idx = 0, loop = 0, gain = null, song = null;
-    function tick() {
-      if (!on || !ac) return;
-      for (;;) {
-        const e = song.ev[idx], t = start0 + (loop * song.len + e.t) * B;
-        if (t > ac.currentTime + 1.2) break;
-        if (t > ac.currentTime - 0.05) e.f(t - ac.currentTime); // skip notes missed while the tab was hidden
-        if (++idx >= song.ev.length) { idx = 0; loop++; }
-      }
-    }
-    function start() {
-      if (!want || on || !audio()) return;
-      on = true;
-      if (!gain) { gain = ac.createGain(); gain.connect(master); }
-      song = song || build();
-      gain.gain.cancelScheduledValues(ac.currentTime); gain.gain.setValueAtTime(0.5, ac.currentTime);
-      start0 = ac.currentTime + 0.1; idx = 0; loop = 0; tick(); timer = setInterval(tick, 250);
-    }
-    function stop() { if (!on) return; on = false; clearInterval(timer); gain.gain.setTargetAtTime(0, ac.currentTime, 0.08); }
-    return { enable() { want = true; if (!cur || !cur.noMusic) start(); }, start, stop };
+    let want = false, el = null;
+    const start = () => {
+      if (!want) return;
+      if (!el) { el = new Audio('assets/music/craciun.mp3'); el.loop = true; el.volume = 0.45; }
+      el.muted = muted; el.play().catch(() => {}); // play() may be refused until the first tap
+    };
+    const stop = () => { if (el) el.pause(); };
+    return { enable() { want = true; if (!cur || !cur.noMusic) start(); }, start, stop, mute: (m) => { if (el) el.muted = m; } };
   })();
 
   /* ---------------- Art helpers (woodblock style, all drawn in code) ---------------- */
@@ -294,6 +273,7 @@ const E = (() => {
     const sw = pose === 'run' ? Math.sin(t * 16) * 0.75 : 0;
     const leg = (lx, a) => { c.save(); c.translate(lx, -30); c.rotate(a); rect(c, -5, 0, 10, 26, o.legs || '#2b2b3a', 2.5); rect(c, -6, 24, 14, 6, C.ink); c.restore(); };
     if (pose === 'jump') { leg(-7, 0.9); leg(7, 0.35); } else { leg(-7, sw); leg(7, -sw); }
+    if (pose === 'stand' || pose === 'up') c.translate(0, Math.sin(t * 3 + x * 0.01) * 1.6); // idle breathing
     const arm = (side, a, withSword) => {
       c.save(); c.translate(side * 13, -60); c.rotate(a);
       rect(c, -5, 0, 10, 24, robe, 2.5);
@@ -313,7 +293,12 @@ const E = (() => {
     rect(c, -20, -32, 40, 5, o.trim || '#fff');
     poly(c, [-8, -64, 0, -50, 8, -64], o.trim || '#fff', 2);
     rect(c, -17, -47, 34, 6, o.belt || C.gold, 2);
-    c.save(); c.translate(0, -76); (HEADS[o.head] || HEADS.santa)(c, t, o); c.restore();
+    c.save(); c.translate(0, -76); (HEADS[o.head] || HEADS.santa)(c, t, o);
+    if ((t + x * 0.037) % 3.4 < 0.13) { // blink
+      const ey = { santa: -3, inspector: -2, uncle: -1, ninja: -1 }[o.head] ?? -3;
+      for (const ex of [-4.5, 4.5]) { circ(c, ex, ey, 2.6, C.skin); c.strokeStyle = C.ink; c.lineWidth = 1.6; c.beginPath(); c.moveTo(ex - 2.2, ey); c.lineTo(ex + 2.2, ey); c.stroke(); }
+    }
+    c.restore();
     arm(1, frontA, o.sword && pose === 'attack');
     if (o.sack) A.sack(c, 0, -112, 1, true);
     c.restore();
@@ -374,6 +359,16 @@ const E = (() => {
     if (f > 0) rrect(c, x, y, Math.max(h, w * Math.min(1, f)), h, h / 2, col);
     rrect(c, x, y, w, h, h / 2, null, 2.5);
   };
+  // Static backgrounds are drawn once into an off-screen canvas and reused every frame (much faster on phones).
+  const bgCache = {};
+  A.cache = (c, key, W, H, fn) => {
+    const id = `${W}x${H}@${view.k}`; let e = bgCache[key];
+    if (!e || e.id !== id) {
+      const cv2 = document.createElement('canvas'); cv2.width = Math.ceil(W * view.k); cv2.height = Math.ceil(H * view.k);
+      const x = cv2.getContext('2d'); x.scale(view.k, view.k); fn(x); e = bgCache[key] = { id, cv: cv2 };
+    }
+    c.drawImage(e.cv, 0, 0, W, H);
+  };
   A.hud = (c, W, l, r, mid) => {
     const s = Math.min(30, Math.max(19, W / 18));
     if (l) txt(c, l, 14, 28, s, '#fff', 'left');
@@ -391,7 +386,8 @@ const E = (() => {
     if (!cur || cur.dom) return;
     const r = stageEl.getBoundingClientRect(); if (!r.width || !r.height) return;
     const v = cur.view, H = v.H, W = Math.round(H * clamp(r.width / r.height, v.min, v.max));
-    const sc = Math.min(r.width / W, r.height / H), dpr = Math.min(2, window.devicePixelRatio || 1);
+    // 1.5x pixel density is sharp enough and much faster on phones than 3x
+    const sc = Math.min(r.width / W, r.height / H), dpr = Math.min(1.5, window.devicePixelRatio || 1);
     cv.style.width = Math.floor(W * sc) + 'px'; cv.style.height = Math.floor(H * sc) + 'px';
     cv.width = Math.floor(W * sc * dpr); cv.height = Math.floor(H * sc * dpr);
     view.W = W; view.H = H; view.k = cv.width / W;
@@ -407,10 +403,12 @@ const E = (() => {
         for (let i = 0; i < n; i++) {
           const a = rand(0, TAU), v = rand(0.3, 1) * spd;
           this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (o.up || 0), life: rand(0.35, 0.9),
-            col: Array.isArray(col) ? pick(col) : col, r: rand(2, 5) * (o.size || 1), gr: o.gr ?? 700 });
+            col: Array.isArray(col) ? pick(col) : col, r: rand(2, 5) * (o.size || 1), gr: o.gr ?? 700, star: i % 4 === 0, rot: rand(0, 6) });
         }
+        if (n >= 8) this.rings.push({ x, y, r: 6, max: spd * 0.35, col: Array.isArray(col) ? col[0] : col, life: 1 });
       },
-      shake(m = 10, t = 0.3) { this.shakeM = m; this.shakeT = t; this.shakeD = t; },
+      rings: [], flashT: 0, flashCol: '#fff',
+      shake(m = 10, t = 0.3) { this.shakeM = m; this.shakeT = t; this.shakeD = t; if (m >= 12) { this.flashT = 0.15; this.flashCol = m >= 15 ? 'rgba(255,60,40,' : 'rgba(255,255,255,'; } },
       after(t, fn) { this.tm.push({ t, fn }); },
       end(res) { if (this.over) return; this.over = true; this.ending = res.delay ?? 0.9; this.result = res; },
       panel(html, fn) { showPanel(html, fn, this); },
@@ -430,7 +428,9 @@ const E = (() => {
       if ((p.life -= dt) <= 0) g.parts.splice(i, 1);
     }
     for (let i = g.texts.length - 1; i >= 0; i--) { const t = g.texts[i]; t.y -= 45 * dt; if ((t.life -= dt * 0.8) <= 0) g.texts.splice(i, 1); }
+    for (let i = g.rings.length - 1; i >= 0; i--) { const r = g.rings[i]; r.r += (r.max - r.r) * Math.min(1, dt * 10); if ((r.life -= dt * 2.5) <= 0) g.rings.splice(i, 1); }
     if (g.shakeT > 0) g.shakeT -= dt;
+    if (g.flashT > 0) g.flashT -= dt;
     if (g.over && g.running) {
       g.ending -= dt;
       if (g.ending <= 0) { g.running = false; setButtons([]); if (onEnd) onEnd(g.result); }
@@ -442,7 +442,13 @@ const E = (() => {
     ctx.save();
     if (g.shakeT > 0) { const m = g.shakeM * g.shakeT / g.shakeD; ctx.translate(rand(-m, m), rand(-m, m)); }
     cur.draw(g, ctx);
-    for (const p of g.parts) { ctx.globalAlpha = clamp(p.life / 0.5, 0, 1); circ(ctx, p.x, p.y, p.r, p.col); }
+    for (const r of g.rings) { ctx.globalAlpha = r.life * 0.8; circ(ctx, r.x, r.y, r.r, null, 4 * r.life + 1, r.col); }
+    for (const p of g.parts) {
+      const k = clamp(p.life / 0.5, 0, 1); ctx.globalAlpha = k;
+      if (p.star) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot + p.life * 6); const s = p.r * 1.8 * (0.5 + k / 2); poly(ctx, [0, -s, s * 0.25, -s * 0.25, s, 0, s * 0.25, s * 0.25, 0, s, -s * 0.25, s * 0.25, -s, 0, -s * 0.25, -s * 0.25], p.col); ctx.restore(); }
+      else circ(ctx, p.x, p.y, p.r * (0.4 + k * 0.6), p.col);
+    }
+    if (g.flashT > 0) { ctx.globalAlpha = 1; ctx.fillStyle = g.flashCol + (g.flashT / 0.15 * 0.35) + ')'; ctx.fillRect(-50, -50, g.W + 100, g.H + 100); }
     for (const t of g.texts) {
       ctx.globalAlpha = clamp(t.life * 2.5, 0, 1);
       txt(ctx, t.s, t.x, t.y, t.size * (1 + Math.max(0, t.life - 0.8) * 2.5), t.col);
@@ -483,7 +489,12 @@ const E = (() => {
       const p = pos(e); g.ptr = { x: p.x, y: p.y, down: true };
       if (cur.down) cur.down(g, p.x, p.y, e);
     });
-    cv.addEventListener('pointermove', (e) => { if (!live()) return; const p = pos(e); g.ptr.x = p.x; g.ptr.y = p.y; if (cur.move) cur.move(g, p.x, p.y, e); });
+    cv.addEventListener('pointermove', (e) => {
+      if (!live()) return;
+      // all touch points since the last frame, so fast swipes are not missed
+      const list = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
+      for (const ev of list.length ? list : [e]) { const p = pos(ev); g.ptr.x = p.x; g.ptr.y = p.y; if (cur.move) cur.move(g, p.x, p.y, e); if (!live()) return; }
+    });
     const up = (e) => { if (!g) return; g.ptr.down = false; if (live() && cur.up) { const p = pos(e); cur.up(g, p.x, p.y, e); } };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('contextmenu', (e) => e.preventDefault());

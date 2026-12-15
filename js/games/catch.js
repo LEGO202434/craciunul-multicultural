@@ -23,7 +23,7 @@
       else {
         const dir = (E.held(g, 'right') ? 1 : 0) - (E.held(g, 'left') ? 1 : 0);
         if (dir) { g.tx = null; g.px += dir * 640 * dt; }
-        else if (g.tx != null) { const d = g.tx - g.px; g.px += Math.sign(d) * Math.min(Math.abs(d), 950 * dt); }
+        else if (g.tx != null) g.px += (g.tx - g.px) * Math.min(1, dt * 22);
       }
       g.px = E.clamp(g.px, 45, g.W - 45);
       if ((g.spawn -= dt) <= 0) {
@@ -52,7 +52,8 @@
     move(g, x) { if (g.ptr.down || !E.isTouch) g.tx = x; },
     draw(g, c) {
       const gy = g.H - 30;
-      A.sky(c, g.W, g.H, { gy }); A.houses(c, g.W, gy, 0, 0.9); A.ground(c, g.W, g.H, gy, 0); A.snow(c, g.W, g.H, g.t, 30);
+      A.cache(c, 'catch', g.W, g.H, (x) => { A.sky(x, g.W, g.H, { gy }); A.houses(x, g.W, gy, 0, 0.9); A.ground(x, g.W, g.H, gy, 0); });
+      A.snow(c, g.W, g.H, g.t, 30);
       for (const it of g.items) it.star ? A.shuriken(c, it.x, it.y, it.r, it.rot) : A.mandarin(c, it.x, it.y, it.r, it.rot);
       if (!(g.stun > 0 && Math.floor(g.t * 20) % 2)) A.person(c, g.px, gy, S, { head: 'santa', pose: 'up', sack: true, sword: true, t: g.t });
       A.hud(c, g.W, `🍊 ${g.score}`, `⏱ ${Math.ceil(g.time)}`);

@@ -17,6 +17,21 @@ body {
 }
 .noscript { padding: 20px; font-size: 20px; text-align: center; }
 .hidden { display: none !important; }
+html, body { overscroll-behavior: none; }
+
+/* ---------- Animations ---------- */
+@keyframes scrIn { from { opacity: 0; transform: translateY(14px); } }
+@keyframes pop { from { opacity: 0; transform: scale(.85); } }
+@keyframes float { 50% { transform: translateY(-6px) rotate(-1deg); } }
+@keyframes glow { 50% { box-shadow: 0 5px 0 var(--ink), 0 0 0 6px rgba(242, 201, 76, .55); } }
+.screen.active { animation: scrIn .3s ease-out; }
+.card, .pbox, .qbox, .board li { animation: pop .35s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.card:nth-child(2) { animation-delay: .06s; } .card:nth-child(3) { animation-delay: .12s; } .card:nth-child(4) { animation-delay: .18s; }
+.board li:nth-child(2) { animation-delay: .04s; } .board li:nth-child(3) { animation-delay: .08s; } .board li:nth-child(n+4) { animation-delay: .12s; }
+.title { animation: float 3.5s ease-in-out infinite; }
+.home-btns .btn:first-child, .btn[data-primary], .card .btn { animation: glow 1.8s ease-in-out infinite; }
+.card:hover canvas { transform: scale(1.02); transition: transform .2s; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -48,6 +63,8 @@ body {
 .title small { display: block; font: 700 clamp(13px, 3.2vw, 18px) var(--font); color: var(--indigo); text-shadow: none; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 8px; }
 .subtitle { font-weight: 700; color: var(--indigo); font-size: clamp(15px, 3.6vw, 19px); }
 .home-btns { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
+.credit { font-size: 12px; color: var(--indigo); max-width: 92vw; }
+.credit a { color: var(--red); }
 .home-mute { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 10px; }
 @media (max-height: 500px) and (orientation: landscape) {
   #scr-home { display: none; }
@@ -56,6 +73,7 @@ body {
   .title { grid-area: title; font-size: clamp(26px, 5vw, 40px); }
   .subtitle { grid-area: sub; }
   .home-btns { grid-area: btns; }
+  .credit { grid-column: 1 / -1; }
   .btn.big { padding: 12px 24px; min-width: 0; }
 }
 

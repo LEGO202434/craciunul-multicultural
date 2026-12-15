@@ -67,12 +67,10 @@
       }
     },
     key(g, code) { if (E.KEYS.up.includes(code)) jump(g); },
-    down(g, x, y) { g.sw = { y, done: false }; },
-    move(g, x, y) {
-      const s = g.sw; if (!s || s.done || !g.ptr.down) return;
-      if (y - s.y > 30) { s.done = true; duck(g); } else if (s.y - y > 30) { s.done = true; jump(g); }
-    },
-    up(g) { if (g.sw && !g.sw.done) jump(g); g.sw = null; },
+    // jump the instant the finger touches; a swipe down then ducks (and cancels the hop)
+    down(g, x, y) { g.sw = { y, done: false }; jump(g); },
+    move(g, x, y) { const s = g.sw; if (s && !s.done && g.ptr.down && y - s.y > 30) { s.done = true; duck(g); } },
+    up(g) { g.sw = null; },
     draw(g, c) {
       const gy = g.gy;
       A.sky(c, g.W, g.H, { gy }); A.houses(c, g.W, gy, g.off * 0.45, 0.85); A.ground(c, g.W, g.H, gy, g.off);

@@ -106,9 +106,11 @@
     },
     draw(g, c) {
       const W = g.W, H = g.H, tx = W / 2, tyy = ty(g);
-      c.fillStyle = '#efe6d2'; c.fillRect(0, 0, W, H);
-      c.strokeStyle = 'rgba(160,130,80,.25)'; c.lineWidth = 2;
-      for (let r = 120; r < Math.max(W, H); r += 70) { c.beginPath(); c.ellipse(tx, tyy, r, r * 0.6, 0, 0, E.TAU); c.stroke(); }
+      A.cache(c, 'defense', W, H, (c) => {
+        c.fillStyle = '#efe6d2'; c.fillRect(0, 0, W, H);
+        c.strokeStyle = 'rgba(160,130,80,.25)'; c.lineWidth = 2;
+        for (let r = 120; r < Math.max(W, H); r += 70) { c.beginPath(); c.ellipse(tx, tyy, r, r * 0.6, 0, 0, E.TAU); c.stroke(); }
+      });
       A.snow(c, W, H, g.t, 30);
       const fd = (f) => {
         if (f.flash > 0 && Math.floor(g.t * 40) % 2) return;

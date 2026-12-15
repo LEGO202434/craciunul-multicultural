@@ -88,7 +88,8 @@
     const atk = t % 3 < 0.45;
     A.person(c, 205, gy, 0.9, { head: 'santa', robe: E.C.red, sword: true, pose: atk ? 'attack' : 'stand', t });
     A.person(c, 330, gy, 0.75, { head: 'ninja', robe: '#2a2d3e', trim: '#555', flip: true, pose: atk ? 'hit' : 'stand', rot: atk ? 0.25 : 0, t });
-    [[125, 168], [140, 168], [132, 156]].forEach(([x, y], i) => A.mandarin(c, x, y, 8, i));
+    if (atk) { const k = (t % 3) / 0.45; c.globalAlpha = 1 - k; c.strokeStyle = '#fff'; c.lineWidth = 6 * (1 - k) + 1; c.lineCap = 'round'; c.beginPath(); c.arc(250, 120, 55, -1.2 + k, 0.6 + k); c.stroke(); c.globalAlpha = 1; }
+    [[125, 168], [140, 168], [132, 156]].forEach(([x, y], i) => A.mandarin(c, x, y + Math.sin(t * 4 + i) * 1.5, 8, i));
     A.crane(c, 300 + Math.sin(t) * 20, 60 + Math.sin(t * 2) * 6, 22, 0);
   }
   let fr = 0;

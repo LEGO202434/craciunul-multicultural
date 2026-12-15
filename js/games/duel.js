@@ -59,7 +59,7 @@
     key(g, code) { if (code === 'Space' || code === 'Enter') press(g); },
     draw(g, c) {
       const W = g.W, H = g.H, gy = H * 0.78, s = Math.min(1.9, W / 330);
-      A.sky(c, W, H, { gy, night: true }); A.snow(c, W, H, g.t, 40); A.ground(c, W, H, gy, 0);
+      A.cache(c, 'duel', W, H, (c) => { A.sky(c, W, H, { gy, night: true }); A.ground(c, W, H, gy, 0); }); A.snow(c, W, H, g.t, 40);
       if (g.state === 'now') { c.fillStyle = `rgba(255,235,190,${0.25 + 0.15 * Math.sin(g.t * 40)})`; c.fillRect(0, 0, W, H); }
       let pp = 'stand', np = 'stand', pr = 0, nr = 0;
       if (g.state === 'res' && g.res) { if (g.res.win) { pp = 'attack'; np = 'hit'; nr = 0.5; } else { np = 'attack'; pp = 'hit'; pr = -0.5; } }
