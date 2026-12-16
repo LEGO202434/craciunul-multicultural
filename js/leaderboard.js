@@ -46,23 +46,38 @@ const LB = (() => {
   }
 
   /* ---- name check: length, characters, offensive words (RO + EN) ---- */
-  const BAD = ['pula', 'pizd', 'muie', 'futu', 'fute', 'cacat', 'curv', 'tarf', 'sloboz', 'coaie', 'labagi', 'poponar',
-    'bulangi', 'handicapat', 'retardat', 'tigan', 'jidan', 'fuck', 'shit', 'bitch', 'dick', 'cunt', 'nigg', 'fag',
-    'whore', 'slut', 'porn', 'nazi', 'hitler', 'penis', 'vagin', 'sex', 'pussy', 'asshole', 'bastard', 'idiot', 'prost', 'dobitoc', 'bozgor'];
+  const BAD = [
+    // RO: rădăcini + alinte/variante (se caută oriunde în nume, ex. "pulovlad", "vladpizda")
+    'pula', 'pule', 'puli', 'pulo', 'pulu', 'pulic', 'pulan', 'pwla', 'pizd', 'pisd', 'pzda', 'pzdo', 'pizdu',
+    'muie', 'muia', 'muje', 'muist', 'muiu', 'futu', 'fute', 'futa', 'futi', 'futai', 'futut', 'fuck', 'fmm', 'futem',
+    'cacat', 'kakat', 'caca', 'kaka', 'kkt', 'kkat', 'cacan', 'curv', 'kurv', 'tarf', 'tirf', 'sloboz', 'coaie', 'coaiel',
+    'coios', 'labagi', 'labar', 'poponar', 'homalau', 'bulangi', 'gaoz', 'gaoaz', 'bagami', 'bagamia', 'sugip', 'sugaci',
+    'sugeo', 'mortii', 'matii', 'mamatii', 'dracu', 'zdreant', 'javra', 'nenorocit', 'jegos', 'boschetar', 'imbecil',
+    'cretin', 'tampit', 'handicapat', 'retardat', 'dobitoc', 'idiot', 'prost', 'fraier', 'bozgor', 'tigan', 'tzigan',
+    'tsigan', 'jidan', 'cioroi',
+    // EN + altele
+    'fuck', 'shit', 'bitch', 'dick', 'cunt', 'nigg', 'fag', 'whore', 'slut', 'porn', 'nazi', 'hitler', 'penis',
+    'vagin', 'sex', 'pussy', 'asshole', 'bastard'];
+  // cuvinte scurte: blocate doar dacă sunt cuvânt separat (ca să nu strice nume normale)
+  const BAD_SHORT = ['coi', 'laba', 'sugi', 'suge', 'fut', 'mui', 'pzd', 'muma', 'mata', 'bou', 'jeg', 'debil', 'fmm', 'mfm'];
   const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 6: 'g', 7: 't', 8: 'b', 9: 'g', '@': 'a', $: 's', '!': 'i', '|': 'i' };
   const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[0-9@$!|]/g, (c) => LEET[c] || c);
   const squash = (s) => s.replace(/[^\p{L}]/gu, '');
   const dedup = (s) => s.replace(/(.)\1+/gu, '$1');
+  // litere „deghizate”: v/w→u, k/q→c, y→i (ex. „pvla”, „kurva”, „pyzda”)
+  const looks = (x) => x.replace(/[vw]/g, 'u').replace(/[kq]/g, 'c').replace(/y/g, 'i');
   let LIST = null;
   // Long words and non-Latin words are searched anywhere in the name; short Latin words (e.g. "ass")
   // only as a whole word, so ordinary names like "Ana Lia" or "Cassandra" are not blocked.
   function lists() {
     if (LIST) return LIST;
-    const sub = new Set(BAD), tok = new Set();
+    const sub = new Set(BAD), tok = new Set(BAD_SHORT);
     for (const w of window.BAD_WORDS || []) {
       const n = squash(norm(w)); if (!n) continue;
       if (n.length >= 5 || /[^a-z]/.test(n)) sub.add(n); else tok.add(n);
     }
+    for (const w of [...sub]) sub.add(looks(w));
+    for (const w of [...tok]) tok.add(looks(w));
     return (LIST = { sub: [...sub], tok });
   }
   function checkName(name) {
@@ -70,11 +85,16 @@ const LB = (() => {
     if (!/^[\p{L}\p{N} ._-]+$/u.test(name)) return 'Folosește doar litere, cifre și spații.';
     const L = lists();
     // "1" and "|" may stand for "i" or "l": check both readings
-    for (const n of [norm(name), norm(name.replace(/[1|]/g, 'l'))]) {
-      const whole = [squash(n), dedup(squash(n))];
-      const toks = n.split(/[^\p{L}]+/u).filter(Boolean).flatMap((t) => [t, dedup(t)]).concat(whole);
-      if (L.sub.some((w) => whole[0].includes(w) || whole[1].includes(w)) || toks.some((t) => L.tok.has(t))) return 'Pune un nume valid.';
-    }
+    const a = norm(name), b = norm(name.replace(/[1|]/g, 'l'));
+    const hit = (n, joinAll) => {
+      const words = n.split(/[^\p{L}]+/u).filter(Boolean);
+      // joinAll: lipește tot numele („p u l a”, „pula.vlad”); altfel caută în fiecare cuvânt separat
+      const parts = (joinAll ? [squash(n)] : words).flatMap((t) => [t, dedup(t)]);
+      const toks = words.flatMap((t) => [t, dedup(t)]).concat(joinAll ? parts : []);
+      return L.sub.some((w) => parts.some((p) => p.includes(w))) || toks.some((t) => L.tok.has(t));
+    };
+    // literele „deghizate” (v→u etc.) se verifică doar pe fiecare cuvânt, ca „Pop Vlad” să nu devină „popuLAd”
+    if (hit(a, true) || hit(b, true) || hit(looks(a), false) || hit(looks(b), false)) return 'Pune un nume valid.';
     return '';
   }
 
