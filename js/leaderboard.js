@@ -60,8 +60,10 @@ const LB = (() => {
     'vagin', 'sex', 'pussy', 'asshole', 'bastard'];
   // cuvinte scurte: blocate doar dacă sunt cuvânt separat (ca să nu strice nume normale)
   const BAD_SHORT = ['muma', 'mata'];
-  const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 6: 'g', 7: 't', 8: 'b', 9: 'g', '@': 'a', $: 's', '!': 'i', '|': 'i' };
-  const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[0-9@$!|]/g, (c) => LEET[c] || c);
+  const LEET = { 0: 'o', 1: 'i', 2: 'z', 3: 'e', 4: 'a', 5: 's', 6: 'g', 7: 't', 8: 'b', 9: 'g', '@': 'a', $: 's', '!': 'i', '|': 'i' };
+  // litere chirilice/grecești care arată ca cele latine (ex. „рula” cu р rusesc)
+  const HOMO = { а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', у: 'y', х: 'x', к: 'k', м: 'm', т: 't', в: 'b', н: 'h', і: 'i', ј: 'j', ѕ: 's', ԁ: 'd', ɡ: 'g', α: 'a', ο: 'o', ρ: 'p', ι: 'i', κ: 'k', ν: 'v', τ: 't', υ: 'u', ε: 'e' };
+  const norm = (s) => s.toLowerCase().replace(/./gu, (c) => HOMO[c] || c).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[0-9@$!|]/g, (c) => LEET[c] || c);
   const squash = (s) => s.replace(/[^\p{L}]/gu, '');
   const dedup = (s) => s.replace(/(.)\1+/gu, '$1');
   // litere „deghizate”: v/w→u, k/q→c, y→i (ex. „pvla”, „kurva”, „pyzda”)
@@ -84,6 +86,10 @@ const LB = (() => {
     if (name.length < 2 || name.length > 20) return 'Numele trebuie să aibă între 2 și 20 de caractere.';
     if (!/^[\p{L}\p{N} ._-]+$/u.test(name)) return 'Folosește doar litere, cifre și spații.';
     const L = lists();
+    const flat = squash(norm(name));
+    if (flat === 'legosefutau') return '';   // numele rezervat al autorului
+    const fl = squash(norm(name.replace(/[1|]/g, 'l')));
+    if (flat.includes('lego') || fl.includes('lego')) return 'Numele ăsta e rezervat.';
     // "1" and "|" may stand for "i" or "l": check both readings
     const a = norm(name), b = norm(name.replace(/[1|]/g, 'l'));
     const hit = (n, joinAll) => {
