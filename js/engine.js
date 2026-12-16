@@ -99,12 +99,25 @@ const E = (() => {
      https://www.youtube.com/watch?v=xObil0cVB-I . Credit is shown on the home screen. */
   const music = (() => {
     let want = false, el = null;
+    let playing = false;
     const start = () => {
-      if (!want) return;
-      if (!el) { el = new Audio('assets/music/craciun.mp3'); el.loop = true; el.volume = 0.45; }
+      playing = true;
+      if (!want || document.hidden) return;
+      if (!el) { el = new Audio('assets/music/craciun.mp3'); el.loop = true; el.volume = 0.45; el.setAttribute('playsinline', ''); }
       el.muted = muted; el.play().catch(() => {}); // play() may be refused until the first tap
     };
-    const stop = () => { if (el) el.pause(); };
+    const stop = () => { playing = false; if (el) el.pause(); };
+    // iPhone/Android: când ieși din aplicație, blochezi ecranul sau schimbi tab-ul, muzica și sunetele se opresc
+    const away = () => { if (el) el.pause(); if (ac && ac.state === 'running') ac.suspend().catch(() => {}); };
+    const back = () => {
+      if (document.hidden) return;
+      if (ac && ac.state !== 'running') ac.resume().catch(() => {});
+      if (playing && want && el) { el.muted = muted; el.play().catch(() => {}); }
+    };
+    document.addEventListener('visibilitychange', () => (document.hidden ? away() : back()));
+    addEventListener('pagehide', away);
+    addEventListener('freeze', away);
+    addEventListener('pageshow', back);
     return { enable() { want = true; if (!cur || !cur.noMusic) start(); }, start, stop, mute: (m) => { if (el) el.muted = m; } };
   })();
 

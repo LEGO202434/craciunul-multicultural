@@ -84,12 +84,16 @@ const LB = (() => {
   }
   function checkName(name) {
     if (name.length < 2 || name.length > 20) return 'Numele trebuie să aibă între 2 și 20 de caractere.';
-    if (!/^[\p{L}\p{N} ._-]+$/u.test(name)) return 'Folosește doar litere, cifre și spații.';
+    // doar litere normale (a-z, ă â î ș ț), cifre 0-9, spațiu . _ -
+    // fără litere „fancy” de pe net (𝐞, ⓔ, ｅ, ℯ, ɘ, é, е rusesc, emoji etc.)
+    if (!/^[A-Za-z0-9ăâîșțşţĂÂÎȘȚŞŢ ._-]+$/.test(name)) return 'Folosește doar litere normale, cifre și spații.';
     const L = lists();
     const flat = squash(norm(name));
     if (flat === 'legosefutau') return '';   // numele rezervat al autorului
     const fl = squash(norm(name.replace(/[1|]/g, 'l')));
     if (flat.includes('lego') || fl.includes('lego')) return 'Numele ăsta e rezervat.';
+    // nimic cu „clau” (Claudiu, Clau, Claudelu...), nici scris cu k/q sau cifre (kl4u)
+    if ([flat, fl, looks(flat), looks(fl)].some((x) => x.includes('clau'))) return 'Numele ăsta e rezervat.';
     // "1" and "|" may stand for "i" or "l": check both readings
     const a = norm(name), b = norm(name.replace(/[1|]/g, 'l'));
     const hit = (n, joinAll) => {
