@@ -54,12 +54,12 @@ const LB = (() => {
     'coios', 'labagi', 'labar', 'poponar', 'homalau', 'bulangi', 'gaoz', 'gaoaz', 'bagami', 'bagamia', 'sugip', 'sugaci',
     'sugeo', 'mortii', 'matii', 'mamatii', 'dracu', 'zdreant', 'javra', 'nenorocit', 'jegos', 'boschetar', 'imbecil',
     'cretin', 'tampit', 'handicapat', 'retardat', 'dobitoc', 'idiot', 'prost', 'fraier', 'bozgor', 'tigan', 'tzigan',
-    'tsigan', 'jidan', 'cioroi',
+    'tsigan', 'jidan', 'cioroi', 'coi', 'laba', 'sugi', 'suge', 'fut', 'mui', 'pzd', 'bou', 'jeg', 'debil', 'mfm',
     // EN + altele
     'fuck', 'shit', 'bitch', 'dick', 'cunt', 'nigg', 'fag', 'whore', 'slut', 'porn', 'nazi', 'hitler', 'penis',
     'vagin', 'sex', 'pussy', 'asshole', 'bastard'];
   // cuvinte scurte: blocate doar dacă sunt cuvânt separat (ca să nu strice nume normale)
-  const BAD_SHORT = ['coi', 'laba', 'sugi', 'suge', 'fut', 'mui', 'pzd', 'muma', 'mata', 'bou', 'jeg', 'debil', 'fmm', 'mfm'];
+  const BAD_SHORT = ['muma', 'mata'];
   const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 6: 'g', 7: 't', 8: 'b', 9: 'g', '@': 'a', $: 's', '!': 'i', '|': 'i' };
   const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[0-9@$!|]/g, (c) => LEET[c] || c);
   const squash = (s) => s.replace(/[^\p{L}]/gu, '');
