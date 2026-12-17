@@ -26,8 +26,16 @@ const LB = (() => {
 
   async function top(id, order) {
     const d = await db();
-    const snap = await timeout(d.collection(id).orderBy('score', order).limit(10).get());
-    return snap.docs.map((x) => x.data());
+    // aduce mai multe scoruri și păstrează doar cel mai bun scor pentru fiecare nume
+    const snap = await timeout(d.collection(id).orderBy('score', order).limit(200).get());
+    const seen = new Set(), rows = [];
+    for (const x of snap.docs) {
+      const r = x.data(), key = String(r.name || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+      if (seen.has(key)) continue;
+      seen.add(key); rows.push(r);
+      if (rows.length === 10) break;
+    }
+    return rows;
   }
   async function save(id, name, score, extra) {
     const d = await db();
