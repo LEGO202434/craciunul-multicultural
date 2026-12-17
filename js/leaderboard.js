@@ -76,6 +76,19 @@ const LB = (() => {
   const dedup = (s) => s.replace(/(.)\1+/gu, '$1');
   // litere „deghizate”: v/w→u, k/q→c, y→i (ex. „pvla”, „kurva”, „pyzda”)
   const looks = (x) => x.replace(/[vw]/g, 'u').replace(/[kq]/g, 'c').replace(/y/g, 'i');
+  // „seamănă cu” o înjurătură: vocale schimbate, litere în plus (ex. „puzdele”, „pyzde”, „muiie”, „kakat”)
+  const V = '[aeiouy]';
+  const FUZZY = [
+    `p${V}*[sz]+d`,                 // pizda, puzde, pazdă, pisd, pzd
+    `p[uw]+l${V}`, `p[uw]+[l]+${V}`, // pula, pule, pulo, puuula
+    `m[uw]+[ij]+${V}`, `m[uw]+[ij]+s`, // muie, muje, muist
+    `f[uw]+[t]+${V}`, `f${V}+[c]+k`, // futu, fute, fuck, fack, feck
+    `c${V}c${V}+t`, `c+${V}*c+t`,   // cacat, cacut, cct, kkt
+    `c[uw]+r[uw]+${V}`, `c[uw]+r[b]`, // curva (v→u), curbe
+    `t${V}+rf`, `sl${V}+b${V}+z`, `l${V}+b${V}+g`, `p${V}p${V}+n${V}*r`,
+    `g${V}+${V}+z`, `b[uw]+l${V}+ng`, `c${V}+${V}*i${V}*e`, // gaoz, bulang, coaie
+    `b${V}+tch`, `t[sz]*[iy]+g[aeo]n`,
+  ].map((r) => new RegExp(r));
   let LIST = null;
   // Long words and non-Latin words are searched anywhere in the name; short Latin words (e.g. "ass")
   // only as a whole word, so ordinary names like "Ana Lia" or "Cassandra" are not blocked.
@@ -109,7 +122,8 @@ const LB = (() => {
       // joinAll: lipește tot numele („p u l a”, „pula.vlad”); altfel caută în fiecare cuvânt separat
       const parts = (joinAll ? [squash(n)] : words).flatMap((t) => [t, dedup(t)]);
       const toks = words.flatMap((t) => [t, dedup(t)]).concat(joinAll ? parts : []);
-      return L.sub.some((w) => parts.some((p) => p.includes(w))) || toks.some((t) => L.tok.has(t));
+      return L.sub.some((w) => parts.some((p) => p.includes(w))) || toks.some((t) => L.tok.has(t))
+        || FUZZY.some((r) => parts.some((p) => r.test(p)));
     };
     // literele „deghizate” (v→u etc.) se verifică doar pe fiecare cuvânt, ca „Pop Vlad” să nu devină „popuLAd”
     if (hit(a, true) || hit(b, true) || hit(looks(a), false) || hit(looks(b), false)) return 'Pune un nume valid.';
