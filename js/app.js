@@ -29,6 +29,10 @@
       catch (e) { const c = String(e && (e.code || e.message)); html += `<p>${c.includes('permission') ? '✅' : '⚠️'} <b>${nm}</b> (${what}): refuzat (${esc(c)})</p>`; }
       box.innerHTML = html;
     }
+    try {
+      const d = await LB.raw('runner');
+      html += '<h3>Nume în runner (cu codurile literelor)</h3>' + d.map((r) => `<p><b>${esc(r.name)}</b> ${r.score}<br><small>${esc([...String(r.name)].map((ch) => ch.codePointAt(0).toString(16)).join(' '))}</small></p>`).join('');
+    } catch (e) { html += `<p>Nu pot citi: ${esc(String(e && (e.code || e.message)))}</p>`; }
     box.innerHTML = html + '<p>Gata. Fă screenshot și trimite-l.</p>';
   }
   function route() {

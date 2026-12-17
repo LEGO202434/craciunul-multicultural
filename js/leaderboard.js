@@ -37,6 +37,11 @@ const LB = (() => {
     }
     return rows;
   }
+  async function raw(id) {
+    const d = await db();
+    const snap = await timeout(d.collection(id).limit(50).get());
+    return snap.docs.map((x) => x.data());
+  }
   async function save(id, name, score, extra) {
     const d = await db();
     await timeout(d.collection(id).add({
@@ -130,5 +135,5 @@ const LB = (() => {
     return '';
   }
 
-  return { enabled, top, save, best, setBest, checkName };
+  return { enabled, top, raw, save, best, setBest, checkName };
 })();
