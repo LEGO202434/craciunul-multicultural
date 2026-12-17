@@ -7,6 +7,8 @@ service cloud.firestore {
       return d.keys().hasOnly(['name', 'score', 'extra', 'ts'])
         && d.keys().hasAll(['name', 'score', 'ts'])
         && d.name is string && d.name.size() >= 2 && d.name.size() <= 20
+        && d.name.matches('^[A-Za-z0-9ăâîșțşţĂÂÎȘȚŞŢ ._-]+$')
+        && !d.name.lower().matches('.*(pizd|pisd|pzd|puzd|pula|pule|pulo|puli|muie|muist|futu|fute|futai|cacat|kkt|curv|kurv|tarf|sloboz|coaie|labagi|poponar|bulangi|gaoz|fuck|shit|bitch|nigg|tigan|jidan|hitler|nazi).*')
         && d.score is number && d.score >= minS && d.score <= maxS
         && (!('extra' in d) || (d.extra is map && d.extra.size() <= 4))
         && d.ts == request.time;
