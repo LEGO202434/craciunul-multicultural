@@ -7,7 +7,8 @@ Merge pe telefon, tabletă și calculator, fără cont și fără instalare.
 - `index.html`, `css/`, `js/`, `assets/` – site-ul
 - `js/quiz-questions.js` – **întrebările quiz-ului** (singurul fișier de schimbat pentru quiz)
 - `js/firebase-config.js` – configurația Firebase pentru clasament
-- `firestore.rules` – regulile de securitate pentru baza de date
+- `js/filtru.js` – filtru cuvinte urâte pentru numele din clasament
+- regulile de securitate ale bazei de date sunt puse direct în Firebase (Firestore → Rules)
 - `qr.png` – codul QR către site
 
 ## Muzica

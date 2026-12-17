@@ -37,11 +37,6 @@ const LB = (() => {
     }
     return rows;
   }
-  async function raw(id) {
-    const d = await db();
-    const snap = await timeout(d.collection(id).limit(50).get());
-    return snap.docs.map((x) => x.data());
-  }
   async function save(id, name, score, extra) {
     const d = await db();
     await timeout(d.collection(id).add({
@@ -58,55 +53,31 @@ const LB = (() => {
     return better;
   }
 
-  /* ---- name check: length, characters, offensive words (RO + EN) ---- */
-  const BAD = [
-    // RO: rădăcini + alinte/variante (se caută oriunde în nume, ex. "pulovlad", "vladpizda")
-    'pula', 'pule', 'puli', 'pulo', 'pulu', 'pulic', 'pulan', 'pwla', 'pizd', 'pisd', 'pzda', 'pzdo', 'pizdu',
-    'muie', 'muia', 'muje', 'muist', 'muiu', 'futu', 'fute', 'futa', 'futi', 'futai', 'futut', 'fuck', 'fmm', 'futem',
-    'cacat', 'kakat', 'caca', 'kaka', 'kkt', 'kkat', 'cacan', 'curv', 'kurv', 'tarf', 'tirf', 'sloboz', 'coaie', 'coaiel',
-    'coios', 'labagi', 'labar', 'poponar', 'homalau', 'bulangi', 'gaoz', 'gaoaz', 'bagami', 'bagamia', 'sugip', 'sugaci',
-    'sugeo', 'mortii', 'matii', 'mamatii', 'dracu', 'zdreant', 'javra', 'nenorocit', 'jegos', 'boschetar', 'imbecil',
-    'cretin', 'tampit', 'handicapat', 'retardat', 'dobitoc', 'idiot', 'prost', 'fraier', 'bozgor', 'tigan', 'tzigan',
-    'tsigan', 'jidan', 'cioroi', 'coi', 'laba', 'sugi', 'suge', 'fut', 'mui', 'pzd', 'bou', 'jeg', 'debil', 'mfm',
-    // EN + altele
-    'fuck', 'shit', 'bitch', 'dick', 'cunt', 'nigg', 'fag', 'whore', 'slut', 'porn', 'nazi', 'hitler', 'penis',
-    'vagin', 'sex', 'pussy', 'asshole', 'bastard'];
-  // cuvinte scurte: blocate doar dacă sunt cuvânt separat (ca să nu strice nume normale)
-  const BAD_SHORT = ['muma', 'mata'];
+  /* ---- filtru cuvinte urâte (lista codată e în js/filtru.js) ---- */
+  const F = (() => {
+    try { return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(window.FILTRU || ''), (c) => c.charCodeAt(0)))); }
+    catch (e) { return { b: [], s: [], f: [], r: '(?!)', c: '(?!)', w: [], o: '' }; }
+  })();
   const LEET = { 0: 'o', 1: 'i', 2: 'z', 3: 'e', 4: 'a', 5: 's', 6: 'g', 7: 't', 8: 'b', 9: 'g', '@': 'a', $: 's', '!': 'i', '|': 'i' };
-  // litere chirilice/grecești care arată ca cele latine (ex. „рula” cu р rusesc)
+  // litere chirilice/grecești care arată ca cele latine
   const HOMO = { а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', у: 'y', х: 'x', к: 'k', м: 'm', т: 't', в: 'b', н: 'h', і: 'i', ј: 'j', ѕ: 's', ԁ: 'd', ɡ: 'g', α: 'a', ο: 'o', ρ: 'p', ι: 'i', κ: 'k', ν: 'v', τ: 't', υ: 'u', ε: 'e' };
-  const norm = (s) => s.toLowerCase().replace(/./gu, (c) => HOMO[c] || c).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[0-9@$!|]/g, (c) => LEET[c] || c);
+  const norm = (s) => s.toLowerCase().replace(/./gu, (c) => HOMO[c] || c).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[0-9@$!|]/g, (c) => LEET[c] || c);
   const squash = (s) => s.replace(/[^\p{L}]/gu, '');
   const dedup = (s) => s.replace(/(.)\1+/gu, '$1');
-  // litere „deghizate”: v/w→u, k/q→c, y→i (ex. „pvla”, „kurva”, „pyzda”)
+  // litere „deghizate”: v/w→u, k/q→c, y→i
   const looks = (x) => x.replace(/[vw]/g, 'u').replace(/[kq]/g, 'c').replace(/y/g, 'i');
-  // „seamănă cu” o înjurătură: vocale schimbate, litere în plus (ex. „puzdele”, „pyzde”, „muiie”, „kakat”)
-  const V = '[aeiouy]';
-  const FUZZY = [
-    `p${V}*[sz]+d`,                 // pizda, puzde, pazdă, pisd, pzd
-    `p[uw]+l${V}`, `p[uw]+[l]+${V}`, // pula, pule, pulo, puuula
-    `m[uw]+[ij]+${V}`, `m[uw]+[ij]+s`, // muie, muje, muist
-    `f[uw]+[t]+${V}`, `f${V}+[c]+k`, // futu, fute, fuck, fack, feck
-    `c${V}c${V}+t`, `c+${V}*c+t`,   // cacat, cacut, cct, kkt
-    `c[uw]+r[uw]+${V}`, `c[uw]+r[b]`, // curva (v→u), curbe
-    `t${V}+rf`, `sl${V}+b${V}+z`, `l${V}+b${V}+g`, `p${V}p${V}+n${V}*r`,
-    `g${V}+${V}+z`, `b[uw]+l${V}+ng`, `c${V}+${V}*i${V}*e`, // gaoz, bulang, coaie
-    `b${V}+tch`, `t[sz]*[iy]+g[aeo]n`,
-  ].map((r) => new RegExp(r));
-  // Aceleași verificări ca în regulile Firebase (firestore.rules)
-  const RAW_RE = new RegExp('^.*(p[aeiouy1]*[sz]+d|p[uvw]+[l1]+[aeiouy1]|m[uvw]+[ij1y]+[aeiouy1]|m[uvw]+[ij1]+s|f[uvw]+t[uvw]|f[uvw]+t[ei1]|f[uvw]+tai|f[aeiouy1]+c?k|[ck][aeiouy1]*[ck]+[aeiouy1]*t|[ck][uvw]+r[uvwb]|t[aeiouy1]+rf|s[l1][aeiouy1]+b[aeiouy1]+z|[l1][aeiouy1]+b[aeiouy1]+g|p[aeiouy1]+p[aeiouy1]+n[aeiouy1]*r|ga+o+a*z|b[uvw]+[l1][aeiouy1]+ng|co+a*[i1]+e|b[i1]+t?ch|sh[i1]+t|n[i1]+gg|t[sz]*[i1y]+gan|j[i1]+dan|h[i1]+t[l1]er|naz[i1]|bozgor|dracu|mort[i1][i1]|mat[i1][i1]|prost|[i1]d[i1]ot).*$'), CAN_RE = new RegExp('^.*(p[aeiouy]*[sz]+d|p[uvw]+i+[aeo]|m[uvw]+[ijy]+[aeo]|m[uvw]+[ij]+st|f[uvw]+t[uvw]|f[uvw]+te|f[uvw]+tai|[ck][aeiouy]*[ck]+[aeiouy]*t|[ck][uvw]+r[uvw]a|t[aeiouy]+rf|si[aeiouy]+b[aeiouy]+z|iab[aeiouy]*g|b[uvw]+ia+ng|coa+i+e|bi+t?ch|shi+t|ni+gg|t[sz]*[iy]+gan|ji+dan|hi+tier|idiot|prost).*$');
+  const FUZZY = F.f.map((r) => new RegExp(r));
+  const RAW_RE = new RegExp('^' + F.r + '$'), CAN_RE = new RegExp('^' + F.c + '$');
   const base = (x) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '')
     .replace(/0/g, 'o').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't').replace(/8/g, 'b').replace(/[69]/g, 'g').replace(/2/g, 'z');
-  // l, I și 1 arată la fel („puIa” = „pula”), rn arată ca m („rnuie”)
+  // l, I și 1 arată la fel; rn arată ca m
   const canon = (x) => base(x).replace(/[l1]/g, 'i').replace(/rn/g, 'm');
   let LIST = null;
-  // Long words and non-Latin words are searched anywhere in the name; short Latin words (e.g. "ass")
-  // only as a whole word, so ordinary names like "Ana Lia" or "Cassandra" are not blocked.
+  // cuvintele lungi se caută oriunde în nume; cele scurte doar ca cuvânt separat (ca să nu blocheze nume normale)
   function lists() {
     if (LIST) return LIST;
-    const sub = new Set(BAD), tok = new Set(BAD_SHORT);
-    for (const w of window.BAD_WORDS || []) {
+    const sub = new Set(F.b), tok = new Set(F.s);
+    for (const w of F.w) {
       const n = squash(norm(w)); if (!n) continue;
       if (n.length >= 5 || /[^a-z]/.test(n)) sub.add(n); else tok.add(n);
     }
@@ -117,11 +88,11 @@ const LB = (() => {
   function checkName(name) {
     if (name.length < 2 || name.length > 20) return 'Numele trebuie să aibă între 2 și 20 de caractere.';
     // doar litere normale (a-z, ă â î ș ț), cifre 0-9, spațiu . _ -
-    // fără litere „fancy” de pe net (𝐞, ⓔ, ｅ, ℯ, ɘ, é, е rusesc, emoji etc.)
+    // fără litere „fancy” de pe net, emoji etc.
     if (!/^[A-Za-z0-9ăâîșțşţĂÂÎȘȚŞŢ ._-]+$/.test(name)) return 'Folosește doar litere normale, cifre și spații.';
     const L = lists();
     const flat = squash(norm(name));
-    if (flat === 'legosefutau') return '';   // numele rezervat al autorului
+    if (F.o && flat === F.o) return '';   // numele rezervat al autorului
     const fl = squash(norm(name.replace(/[1|]/g, 'l')));
     const r1 = base(name), r2 = canon(name);
     if (flat.includes('lego') || fl.includes('lego') || r2.includes('iego')) return 'Numele ăsta e rezervat.';
@@ -133,16 +104,16 @@ const LB = (() => {
     const a = norm(name), b = norm(name.replace(/[1|]/g, 'l'));
     const hit = (n, joinAll) => {
       const words = n.split(/[^\p{L}]+/u).filter(Boolean);
-      // joinAll: lipește tot numele („p u l a”, „pula.vlad”); altfel caută în fiecare cuvânt separat
+      // joinAll: lipește tot numele (fără spații/puncte); altfel caută în fiecare cuvânt separat
       const parts = (joinAll ? [squash(n)] : words).flatMap((t) => [t, dedup(t)]);
       const toks = words.flatMap((t) => [t, dedup(t)]).concat(joinAll ? parts : []);
       return L.sub.some((w) => parts.some((p) => p.includes(w))) || toks.some((t) => L.tok.has(t))
         || FUZZY.some((r) => parts.some((p) => r.test(p)));
     };
-    // literele „deghizate” (v→u etc.) se verifică doar pe fiecare cuvânt, ca „Pop Vlad” să nu devină „popuLAd”
+    // literele „deghizate” (v→u etc.) se verifică doar pe fiecare cuvânt, ca să nu se lipească nume normale
     if (hit(a, true) || hit(b, true) || hit(looks(a), false) || hit(looks(b), false)) return 'Pune un nume valid.';
     return '';
   }
 
-  return { enabled, top, raw, save, best, setBest, checkName };
+  return { enabled, top, save, best, setBest, checkName };
 })();
