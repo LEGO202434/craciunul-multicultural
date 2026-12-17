@@ -121,7 +121,7 @@
         ? `<ol>${rows.map((r, i) => `<li><b>${['🥇', '🥈', '🥉'][i] || i + 1}</b><span class="nm">${esc(r.name)}</span><span class="sc">${esc(d.lb.fmt(r))}</span></li>`).join('')}</ol>`
         : '<p class="note">Încă nu există scoruri. Fii primul! 🎉</p>';
     } catch (err) {
-      if (req === boardReq) el.querySelector('.note').textContent = 'Clasamentul nu este disponibil acum.';
+      if (req === boardReq) el.querySelector('.note').innerHTML = `Clasamentul nu este disponibil acum.<br><small style="opacity:.6">(${esc(String(err && (err.code || err.message) || '?'))})</small>`;
     }
   }
 
@@ -166,6 +166,7 @@
         } catch (err) {
           btn.disabled = false; msg.className = 'msg err';
           msg.textContent = 'Clasamentul nu este disponibil acum. Recordul tău rămâne salvat pe acest dispozitiv.';
+          msg.insertAdjacentHTML('beforeend', `<br><small style="opacity:.6">(${esc(String(err && (err.code || err.message) || '?'))})</small>`);
         }
       }
     });
