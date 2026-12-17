@@ -22,7 +22,7 @@
   async function testRules() {
     document.body.innerHTML = '<div style="padding:24px;font:20px sans-serif;background:#fff;color:#000;min-height:100vh">Testez regulile Firebase…</div>';
     const box = document.body.firstChild;
-    const tries = [['PIZDE', 'nume urât'], ['puzdele', 'variantă'], ['p1zd4', 'cu cifre']];
+    const tries = [['PIZDE', 'nume urât'], ['puzdele', 'variantă'], ['p1zd4', 'cu cifre'], ['puIa', 'I în loc de l'], ['PlZDE', 'l în loc de I']];
     let html = '<h2>Test reguli Firebase</h2>';
     for (const [nm, what] of tries) {
       try { await LB.save('runner', nm, 1, { dist: 1, mand: 0 }); html += `<p>❌ <b>${nm}</b> (${what}): A FOST SALVAT – regulile NU merg</p>`; }

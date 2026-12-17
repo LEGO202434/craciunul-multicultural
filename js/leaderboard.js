@@ -94,6 +94,12 @@ const LB = (() => {
     `g${V}+${V}+z`, `b[uw]+l${V}+ng`, `c${V}+${V}*i${V}*e`, // gaoz, bulang, coaie
     `b${V}+tch`, `t[sz]*[iy]+g[aeo]n`,
   ].map((r) => new RegExp(r));
+  // Aceleași verificări ca în regulile Firebase (firestore.rules)
+  const RAW_RE = new RegExp('^.*(p[aeiouy1]*[sz]+d|p[uvw]+[l1]+[aeiouy1]|m[uvw]+[ij1y]+[aeiouy1]|m[uvw]+[ij1]+s|f[uvw]+t[uvw]|f[uvw]+t[ei1]|f[uvw]+tai|f[aeiouy1]+c?k|[ck][aeiouy1]*[ck]+[aeiouy1]*t|[ck][uvw]+r[uvwb]|t[aeiouy1]+rf|s[l1][aeiouy1]+b[aeiouy1]+z|[l1][aeiouy1]+b[aeiouy1]+g|p[aeiouy1]+p[aeiouy1]+n[aeiouy1]*r|ga+o+a*z|b[uvw]+[l1][aeiouy1]+ng|co+a*[i1]+e|b[i1]+t?ch|sh[i1]+t|n[i1]+gg|t[sz]*[i1y]+gan|j[i1]+dan|h[i1]+t[l1]er|naz[i1]|bozgor|dracu|mort[i1][i1]|mat[i1][i1]|prost|[i1]d[i1]ot).*$'), CAN_RE = new RegExp('^.*(p[aeiouy]*[sz]+d|p[uvw]+i+[aeo]|m[uvw]+[ijy]+[aeo]|m[uvw]+[ij]+st|f[uvw]+t[uvw]|f[uvw]+te|f[uvw]+tai|[ck][aeiouy]*[ck]+[aeiouy]*t|[ck][uvw]+r[uvw]a|t[aeiouy]+rf|si[aeiouy]+b[aeiouy]+z|iab[aeiouy]*g|b[uvw]+ia+ng|coa+i+e|bi+t?ch|shi+t|ni+gg|t[sz]*[iy]+gan|ji+dan|hi+tier|idiot|prost).*$');
+  const base = (x) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '')
+    .replace(/0/g, 'o').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't').replace(/8/g, 'b').replace(/[69]/g, 'g').replace(/2/g, 'z');
+  // l, I și 1 arată la fel („puIa” = „pula”), rn arată ca m („rnuie”)
+  const canon = (x) => base(x).replace(/[l1]/g, 'i').replace(/rn/g, 'm');
   let LIST = null;
   // Long words and non-Latin words are searched anywhere in the name; short Latin words (e.g. "ass")
   // only as a whole word, so ordinary names like "Ana Lia" or "Cassandra" are not blocked.
@@ -117,7 +123,10 @@ const LB = (() => {
     const flat = squash(norm(name));
     if (flat === 'legosefutau') return '';   // numele rezervat al autorului
     const fl = squash(norm(name.replace(/[1|]/g, 'l')));
-    if (flat.includes('lego') || fl.includes('lego')) return 'Numele ăsta e rezervat.';
+    const r1 = base(name), r2 = canon(name);
+    if (flat.includes('lego') || fl.includes('lego') || r2.includes('iego')) return 'Numele ăsta e rezervat.';
+    if (r2.includes('ciau')) return 'Numele ăsta e rezervat.';
+    if (RAW_RE.test(r1) || CAN_RE.test(r2)) return 'Pune un nume valid.';
     // nimic cu „clau” (Claudiu, Clau, Claudelu...), nici scris cu k/q sau cifre (kl4u)
     if ([flat, fl, looks(flat), looks(fl)].some((x) => x.includes('clau'))) return 'Numele ăsta e rezervat.';
     // "1" and "|" may stand for "i" or "l": check both readings
