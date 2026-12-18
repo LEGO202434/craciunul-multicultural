@@ -65,16 +65,22 @@ html, body { overscroll-behavior: none; }
 .title { font: 900 clamp(30px, 8vw, 62px)/1.05 var(--serif); color: var(--red); text-shadow: 3px 3px 0 var(--gold2), 5px 5px 0 var(--ink); }
 .title small { display: block; font: 700 clamp(13px, 3.2vw, 18px) var(--font); color: var(--indigo); text-shadow: none; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 8px; }
 .subtitle { font-weight: 700; color: var(--indigo); font-size: clamp(15px, 3.6vw, 19px); }
+.room { display: inline-flex; flex-direction: column; align-items: center; padding: 8px 22px; background: var(--red); color: #fff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); }
+.room b { font: 900 clamp(22px, 6vw, 34px)/1.1 var(--serif); letter-spacing: .02em; }
+.room small { font-weight: 700; font-size: clamp(12px, 3vw, 15px); opacity: .9; margin-top: 2px; }
 .home-btns { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
 .credit { font-size: 12px; color: var(--indigo); max-width: 92vw; }
 .credit a { color: var(--red); }
 .home-mute { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 10px; }
 @media (max-height: 500px) and (orientation: landscape) {
   #scr-home { display: none; }
-  #scr-home.active { display: grid; grid-template-columns: auto auto; grid-template-areas: "art title" "art sub" "art btns"; column-gap: 24px; align-content: center; justify-content: center; }
+  #scr-home.active { display: grid; grid-template-columns: auto auto; grid-template-areas: "art room" "art title" "art sub" "art btns"; column-gap: 24px; align-content: center; justify-content: center; }
   #home-canvas { grid-area: art; width: min(44vw, 80vh); }
   .title { grid-area: title; font-size: clamp(26px, 5vw, 40px); }
   .subtitle { grid-area: sub; }
+  .room { grid-area: room; justify-self: center; padding: 3px 14px; }
+  .room b { font-size: 20px; }
+  .room small { font-size: 11px; }
   .home-btns { grid-area: btns; }
   .credit { grid-column: 1 / -1; }
   .btn.big { padding: 12px 24px; min-width: 0; }
