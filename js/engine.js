@@ -20,12 +20,14 @@ const E = (() => {
 
   /* ---------------- Sound: everything synthesized with Web Audio ---------------- */
   let ac = null, master = null, noiseBuf = null;
-  let muted = localStorage.getItem('cm_mute') === '1';
+  // volume 0..1 (0 = no sound), remembered on this device
+  let vol = (() => { const v = parseFloat(localStorage.getItem('cm_vol')); return isFinite(v) ? Math.min(1, Math.max(0, v)) : localStorage.getItem('cm_mute') === '1' ? 0 : 0.8; })();
+  let muted = vol === 0, lastVol = vol || 0.8;
   function audio() {
     if (!ac) {
       try {
         ac = new (window.AudioContext || window.webkitAudioContext)();
-        master = ac.createGain(); master.gain.value = muted ? 0 : 0.7; master.connect(ac.destination);
+        master = ac.createGain(); master.gain.value = 0.7 * vol; master.connect(ac.destination);
         noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
         const d = noiseBuf.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -84,27 +86,41 @@ const E = (() => {
     win: () => [0, 4, 7, 12].forEach((n, i) => tone(midi(67 + n), 0.3, { type: 'triangle', vol: 0.25, at: i * 0.13 })),
     lose: () => [7, 3, 0].forEach((n, i) => tone(midi(60 + n), 0.35, { type: 'triangle', vol: 0.22, at: i * 0.2 })),
   };
-  function setMute(m) {
-    muted = m; localStorage.setItem('cm_mute', m ? '1' : '0');
-    if (master) master.gain.value = m ? 0 : 0.7;
-    music.mute(m);
+  function setVol(v) {
+    vol = Math.min(1, Math.max(0, v)); muted = vol === 0; if (vol > 0) lastVol = vol;
+    localStorage.setItem('cm_vol', String(vol));
+    if (master) master.gain.setTargetAtTime(0.7 * vol, ac.currentTime, 0.03);
+    music.vol(vol);
     document.querySelectorAll('.mute').forEach((b) => {
-      b.textContent = m ? '🔇' : '🔊';
-      b.setAttribute('aria-label', m ? 'Pornește sunetul' : 'Oprește sunetul');
+      b.textContent = vol === 0 ? '🔇' : vol < 0.45 ? '🔉' : '🔊';
+      b.setAttribute('aria-label', 'Volum');
     });
   }
+  const setMute = (m) => setVol(m ? 0 : lastVol);
   const now = () => (ac ? ac.currentTime : performance.now() / 1000);
 
   /* Background music: "クリスマスは君のもの！" by techan (Ohana Music Spot), CC BY –
      https://www.youtube.com/watch?v=xObil0cVB-I . Credit is shown on the home screen. */
   const music = (() => {
-    let want = false, el = null;
+    let want = false, el = null, mg = null;
     let playing = false;
+    const MV = 0.55;
+    const setV = () => {
+      if (!el) return;
+      if (mg) mg.gain.setTargetAtTime(MV * vol, ac.currentTime, 0.03); else el.volume = MV * vol;
+    };
     const start = () => {
       playing = true;
       if (!want || document.hidden) return;
-      if (!el) { el = new Audio('assets/music/craciun.mp3'); el.loop = true; el.volume = 0.45; el.setAttribute('playsinline', ''); }
-      el.muted = muted; el.play().catch(() => {}); // play() may be refused until the first tap
+      if (!el) {
+        el = new Audio('assets/music/craciun.mp3'); el.loop = true; el.setAttribute('playsinline', '');
+        // through Web Audio, so the volume bar also works on iPhone (where audio.volume is ignored)
+        const a = audio();
+        if (a) { try { const src = a.createMediaElementSource(el); mg = a.createGain(); src.connect(mg); mg.connect(a.destination); el.volume = 1; } catch (e) { mg = null; } }
+        setV();
+      }
+      if (ac && ac.state !== 'running') ac.resume().catch(() => {});
+      el.play().catch(() => {}); // play() may be refused until the first tap
     };
     const stop = () => { playing = false; if (el) el.pause(); };
     // iPhone/Android: când ieși din aplicație, blochezi ecranul sau schimbi tab-ul, muzica și sunetele se opresc
@@ -118,7 +134,11 @@ const E = (() => {
     addEventListener('pagehide', away);
     addEventListener('freeze', away);
     addEventListener('pageshow', back);
-    return { enable() { want = true; if (!cur || !cur.noMusic) start(); }, start, stop, mute: (m) => { if (el) el.muted = m; } };
+    addEventListener('blur', () => setTimeout(() => { if (document.hidden || !document.hasFocus()) away(); }, 250));
+    addEventListener('focus', back);
+    // safety net: if the page is hidden but something is still playing, stop it
+    setInterval(() => { if (document.hidden && ((el && !el.paused) || (ac && ac.state === 'running'))) away(); }, 1000);
+    return { enable() { want = true; if (!cur || !cur.noMusic) start(); }, start, stop, vol: setV };
   })();
 
   /* ---------------- Art helpers (woodblock style, all drawn in code) ---------------- */
@@ -593,7 +613,7 @@ const E = (() => {
 
   return {
     TAU, rand, randi, clamp, pick, segDist, isTouch, C, art: A, txt, glide,
-    sfx, tone, noise, audio, now, midi, music, setMute, isMuted: () => muted,
+    sfx, tone, noise, audio, now, midi, music, setMute, isMuted: () => muted, setVol, getVol: () => vol,
     games, byId, register, mount, run, begin, stop, KEYS, held,
     panel: (html, fn) => showPanel(html, fn, g), hidePanel,
   };

@@ -6,11 +6,27 @@
   const A = E.art;
 
   E.mount({ canvas: $('#game'), stage: $('#stage'), panel: $('#panel'), controls: $('#controls'), dom: $('#quiz') });
-  E.setMute(E.isMuted());
+  E.setVol(E.getVol());
+  // volume bar: tap the speaker button to open it
+  const pop = document.createElement('div'); pop.className = 'volpop hidden';
+  pop.innerHTML = '<button class="btn icon vmute" aria-label="Fără sunet">🔇</button><input type="range" min="0" max="100" step="1" aria-label="Volum"><b class="vval"></b>';
+  document.body.appendChild(pop);
+  const range = pop.querySelector('input'), vval = pop.querySelector('.vval'), vbtn = pop.querySelector('.vmute');
+  const syncPop = () => { const v = Math.round(E.getVol() * 100); range.value = v; vval.textContent = v + '%'; vbtn.textContent = v ? '🔇' : '🔊'; range.style.setProperty('--p', v + '%'); };
+  range.addEventListener('input', () => { E.setVol(range.value / 100); syncPop(); });
+  range.addEventListener('change', () => { if (E.getVol() > 0) E.sfx.clack(); });
+  vbtn.addEventListener('click', () => { E.setMute(!E.isMuted()); syncPop(); if (!E.isMuted()) E.sfx.clack(); });
+  function openPop(btn) {
+    const r = btn.getBoundingClientRect(); syncPop(); pop.classList.remove('hidden');
+    const w = pop.offsetWidth; pop.style.top = (r.bottom + 10) + 'px'; pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px';
+  }
+  document.addEventListener('pointerdown', (e) => { if (!pop.classList.contains('hidden') && !e.target.closest('.volpop, .mute')) pop.classList.add('hidden'); }, true);
+  addEventListener('hashchange', () => pop.classList.add('hidden'));
   // browsers only allow sound after the first tap / key press
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => E.music.enable(), { once: true });
   document.addEventListener('click', (e) => {
-    if (e.target.closest('.mute')) { E.setMute(!E.isMuted()); if (!E.isMuted()) E.sfx.clack(); return; }
+    const mb = e.target.closest('.mute');
+    if (mb) { if (pop.classList.contains('hidden')) openPop(mb); else pop.classList.add('hidden'); return; }
     const b = e.target.closest('[data-go]'); if (b) location.hash = b.dataset.go;
   });
 

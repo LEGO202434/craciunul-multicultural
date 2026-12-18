@@ -179,3 +179,12 @@ html, body { overscroll-behavior: none; }
 .qopt:disabled { cursor: default; }
 .qopt:disabled:not(.ok):not(.no) { opacity: .6; }
 .qexp { background: #fff; border: 2px dashed var(--ink); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; font-size: 17px; line-height: 1.4; }
+
+/* volume bar */
+.volpop { position: fixed; z-index: 50; display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #fff7e3;
+  border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); animation: pop .25s cubic-bezier(.2, 1.4, .4, 1); }
+.volpop .vval { min-width: 46px; text-align: right; font-weight: 800; color: var(--ink); }
+.volpop input[type=range] { -webkit-appearance: none; appearance: none; width: min(52vw, 220px); height: 14px; border-radius: 99px; border: 2px solid var(--ink);
+  background: linear-gradient(90deg, var(--red) var(--p, 80%), #f1e2bd var(--p, 80%)); touch-action: none; }
+.volpop input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: var(--gold2); border: 3px solid var(--ink); box-shadow: 0 2px 0 var(--ink); }
+.volpop input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--gold2); border: 3px solid var(--ink); }
