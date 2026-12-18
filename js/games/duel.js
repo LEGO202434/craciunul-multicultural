@@ -63,8 +63,11 @@
       if (g.state === 'now') { c.fillStyle = `rgba(255,235,190,${0.25 + 0.15 * Math.sin(g.t * 40)})`; c.fillRect(0, 0, W, H); }
       let pp = 'stand', np = 'stand', pr = 0, nr = 0;
       if (g.state === 'res' && g.res) { if (g.res.win) { pp = 'attack'; np = 'hit'; nr = 0.5; } else { np = 'attack'; pp = 'hit'; pr = -0.5; } }
-      A.person(c, W * 0.27 + (pp === 'attack' ? W * 0.12 : 0), gy, s, { head: 'santa', sword: true, pose: pp, rot: pr, t: g.t });
-      A.person(c, W * 0.73 - (np === 'attack' ? W * 0.12 : 0), gy, s, { head: 'ninja', robe: '#2a2d3e', trim: '#555', sword: true, pose: np, rot: nr, flip: true, t: g.t });
+      const an = g.an || (g.an = { ps: {}, ns: {} });
+      const po = E.glide(an, 'po', pp === 'attack' ? W * 0.12 : 0, 26), no = E.glide(an, 'no', np === 'attack' ? W * 0.12 : 0, 26);
+      pr = E.glide(an, 'pr', pr, 10); nr = E.glide(an, 'nr', nr, 10);
+      A.person(c, W * 0.27 + po, gy, s, { head: 'santa', sword: true, pose: pp, rot: pr, t: g.t, st: an.ps });
+      A.person(c, W * 0.73 - no, gy, s, { head: 'ninja', robe: '#2a2d3e', trim: '#555', sword: true, pose: np, rot: nr, flip: true, t: g.t, st: an.ns });
       if (g.slash > 0 && g.res) {
         const x = g.res.win ? W * 0.73 : W * 0.27;
         c.globalAlpha = g.slash / 0.4; c.strokeStyle = '#fff'; c.lineWidth = 8; c.lineCap = 'round';

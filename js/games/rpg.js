@@ -126,8 +126,8 @@
       });
       A.lantern(c, W * 0.08, 30, 24, g.t); A.lantern(c, W * 0.92, 30, 24, g.t + 1);
       if (f.charged) { c.globalAlpha = 0.3 + 0.2 * Math.sin(g.t * 12); A.circ(c, fx, gy - 55 * s, 70 * s, E.C.red2); c.globalAlpha = 1; }
-      if (!(g.me.flash > 0 && Math.floor(g.t * 30) % 2)) A.person(c, mx, gy, s, { head: 'santa', sword: true, pose: g.me.lunge > 0 ? 'attack' : 'stand', rot: -(g.me.dead || 0) * 1.3, t: g.t });
-      if (!(f.flash > 0 && Math.floor(g.t * 30) % 2)) A.person(c, fx, gy, s * (f.big || 1), { head: f.head, robe: f.robe, trim: f.trim, band: f.band, sword: f.sword, flip: true, pose: f.lunge > 0 ? 'attack' : 'stand', rot: (f.dead || 0) * 1.3, alpha: 1 - (f.dead || 0) * 0.7, t: g.t });
+      if (!(g.me.flash > 0 && Math.floor(g.t * 30) % 2)) A.person(c, mx, gy, s, { head: 'santa', sword: true, pose: g.me.lunge > 0 ? 'attack' : 'stand', rot: -(g.me.dead || 0) * 1.3, t: g.t, st: g.me.st || (g.me.st = {}) });
+      if (!(f.flash > 0 && Math.floor(g.t * 30) % 2)) A.person(c, fx, gy, s * (f.big || 1), { head: f.head, robe: f.robe, trim: f.trim, band: f.band, sword: f.sword, flip: true, pose: f.lunge > 0 ? 'attack' : 'stand', rot: (f.dead || 0) * 1.3, alpha: 1 - (f.dead || 0) * 0.7, t: g.t, st: f.st || (f.st = {}) });
       if (g.shield) for (let k = 0; k < 3; k++) { const a = g.t * 2.5 + k * 2.09; A.crane(c, mx + Math.cos(a) * 60 * s, gy - 55 * s + Math.sin(a) * 25 * s, 22 * s); }
       if (g.proj) { const u = g.proj.t / 0.4; A.mandarin(c, mx + 20 + (fx - mx - 40) * u, gy - 70 * s - Math.sin(u * Math.PI) * 90, 12, u * 10); }
       const bw = Math.min(130, W * 0.36), by = gy - 140 * s;

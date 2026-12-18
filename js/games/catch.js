@@ -55,7 +55,8 @@
       A.cache(c, 'catch', g.W, g.H, (x) => { A.sky(x, g.W, g.H, { gy }); A.houses(x, g.W, gy, 0, 0.9); A.ground(x, g.W, g.H, gy, 0); });
       A.snow(c, g.W, g.H, g.t, 30);
       for (const it of g.items) it.star ? A.shuriken(c, it.x, it.y, it.r, it.rot) : A.mandarin(c, it.x, it.y, it.r, it.rot);
-      if (!(g.stun > 0 && Math.floor(g.t * 20) % 2)) A.person(c, g.px, gy, S, { head: 'santa', pose: 'up', sack: true, sword: true, t: g.t });
+      if (!(g.stun > 0 && Math.floor(g.t * 20) % 2)) A.person(c, g.px, gy, S, { head: 'santa', pose: 'up', sack: true, sword: true, t: g.t, rot: E.glide(g, 'lean', E.clamp((g.px - (g.lpx ?? g.px)) * 0.02, -0.22, 0.22), 12) });
+      g.lpx = g.px;
       A.hud(c, g.W, `🍊 ${g.score}`, `⏱ ${Math.ceil(g.time)}`);
       A.bar(c, 14, 50, g.W - 28, 10, g.time / 30, E.C.gold2);
     },

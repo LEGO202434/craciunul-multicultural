@@ -280,12 +280,33 @@ const E = (() => {
      o: head(santa|ninja|inspector|uncle), robe, trim, belt, legs, band, pose(stand|run|jump|duck|attack|hit|up), sword, sack, flip, rot, alpha, t */
   A.person = (c, x, y, s, o = {}) => {
     const t = o.t || 0, pose = o.pose || 'stand', robe = o.robe || C.red;
-    c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot);
-    c.scale(o.flip ? -s : s, s); if (pose === 'duck') c.scale(1.15, 0.6);
-    c.lineJoin = 'round'; c.lineCap = 'round'; if (o.alpha != null) c.globalAlpha = o.alpha;
     const sw = pose === 'run' ? Math.sin(t * 16) * 0.75 : 0;
+    const up = pose === 'up';
+    // target angles for this pose
+    const T = {
+      l1: pose === 'jump' ? 0.9 : sw, l2: pose === 'jump' ? 0.35 : -sw,
+      ba: up ? 2.75 : pose === 'run' ? sw * 0.8 : pose === 'jump' ? 2.3 : 0.35,
+      fa: up ? -2.75 : pose === 'attack' ? -1.75 : pose === 'run' ? -sw * 0.8 : pose === 'jump' ? -2.3 : pose === 'hit' ? -2.6 : -0.3,
+      dk: pose === 'duck' ? 1 : 0, ln: pose === 'run' ? 0.09 : pose === 'jump' ? 0.05 : 0,
+    };
+    // o.st = a small object kept by the game: limbs glide to the new pose instead of snapping
+    let P = T;
+    if (o.st) {
+      const st = o.st, now = performance.now(), dt = st.lt ? Math.min(0.1, (now - st.lt) / 1000) : 1; st.lt = now;
+      if (!st.p || st.pose !== pose || dt >= 1) { if (!st.p || dt >= 1) st.p = { ...T }; st.pose = pose; }
+      const k = 1 - Math.exp(-dt * 22), kr = pose === 'run' ? 1 - Math.exp(-dt * 40) : k;
+      for (const n in T) st.p[n] += (T[n] - st.p[n]) * (n === 'l1' || n === 'l2' || n === 'ba' || n === 'fa' ? kr : k);
+      P = st.p;
+    }
+    c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot);
+    c.scale(o.flip ? -s : s, s);
+    const dk = P.dk; if (dk > 0.001) c.scale(1 + 0.15 * dk, 1 - 0.4 * dk);
+    if (o.sq) c.scale(1 / o.sq, o.sq); // squash (<1) / stretch (>1), feet stay on the ground
+    if (P.ln) c.rotate(P.ln);
+    if (pose === 'run') c.translate(0, -Math.abs(Math.cos(t * 16)) * 3.5); // bounce while running
+    c.lineJoin = 'round'; c.lineCap = 'round'; if (o.alpha != null) c.globalAlpha = o.alpha;
     const leg = (lx, a) => { c.save(); c.translate(lx, -30); c.rotate(a); rect(c, -5, 0, 10, 26, o.legs || '#2b2b3a', 2.5); rect(c, -6, 24, 14, 6, C.ink); c.restore(); };
-    if (pose === 'jump') { leg(-7, 0.9); leg(7, 0.35); } else { leg(-7, sw); leg(7, -sw); }
+    leg(-7, P.l1); leg(7, P.l2);
     if (pose === 'stand' || pose === 'up') c.translate(0, Math.sin(t * 3 + x * 0.01) * 1.6); // idle breathing
     const arm = (side, a, withSword) => {
       c.save(); c.translate(side * 13, -60); c.rotate(a);
@@ -293,9 +314,7 @@ const E = (() => {
       if (withSword) { c.save(); c.translate(0, 27); rect(c, -2, 5, 4, 52, '#dfe6ee', 1.5); rect(c, -6, 1, 12, 3.5, C.gold, 1.2); rect(c, -2.5, -11, 5, 12, C.ink); c.restore(); }
       circ(c, 0, 27, 5, C.skin, 2); c.restore();
     };
-    const up = pose === 'up';
-    const backA = up ? 2.75 : pose === 'run' ? sw * 0.8 : pose === 'jump' ? 2.3 : 0.35;
-    const frontA = up ? -2.75 : pose === 'attack' ? -1.75 : pose === 'run' ? -sw * 0.8 : pose === 'jump' ? -2.3 : pose === 'hit' ? -2.6 : -0.3;
+    const backA = P.ba, frontA = P.fa;
     if (o.sword && pose !== 'attack') {
       c.save(); c.translate(0, -48); c.rotate(0.6);
       rect(c, -2, -34, 4, 58, '#dfe6ee', 1.5); rect(c, -6, -38, 12, 3.5, C.gold, 1.2); rect(c, -2.5, -52, 5, 14, C.ink);
@@ -389,6 +408,13 @@ const E = (() => {
     if (mid) txt(c, mid, W / 2, 28, s, C.gold2);
   };
 
+  // glide o[k] smoothly toward v (frame-rate independent); used for lunges, leans, etc.
+  const glide = (o, k, v, sp = 14) => {
+    const now = performance.now(), tk = '_t' + k, dt = o[tk] ? Math.min(0.1, (now - o[tk]) / 1000) : 1; o[tk] = now;
+    if (o[k] == null || dt >= 1 || !isFinite(o[k])) o[k] = v; else o[k] += (v - o[k]) * (1 - Math.exp(-dt * sp));
+    return o[k];
+  };
+
   /* ---------------- Runtime ---------------- */
   const games = [], byId = {};
   const register = (d) => { games.push(d); byId[d.id] = d; };
@@ -437,10 +463,11 @@ const E = (() => {
     }
     if (g.paused) return;
     for (let i = g.parts.length - 1; i >= 0; i--) {
-      const p = g.parts[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.gr * dt;
+      const p = g.parts[i], dr = Math.exp(-dt * 2.2); p.vx *= dr; p.vy *= dr;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.gr * dt;
       if ((p.life -= dt) <= 0) g.parts.splice(i, 1);
     }
-    for (let i = g.texts.length - 1; i >= 0; i--) { const t = g.texts[i]; t.y -= 45 * dt; if ((t.life -= dt * 0.8) <= 0) g.texts.splice(i, 1); }
+    for (let i = g.texts.length - 1; i >= 0; i--) { const t = g.texts[i]; t.y -= (25 + 90 * t.life * t.life) * dt; if ((t.life -= dt * 0.8) <= 0) g.texts.splice(i, 1); }
     for (let i = g.rings.length - 1; i >= 0; i--) { const r = g.rings[i]; r.r += (r.max - r.r) * Math.min(1, dt * 10); if ((r.life -= dt * 2.5) <= 0) g.rings.splice(i, 1); }
     if (g.shakeT > 0) g.shakeT -= dt;
     if (g.flashT > 0) g.flashT -= dt;
@@ -450,27 +477,36 @@ const E = (() => {
     }
   }
   function draw() {
-    ctx.setTransform(view.k, 0, 0, view.k, 0, 0);
+    ctx.setTransform(view.k, 0, 0, view.k, 0, 0); ctx.imageSmoothingQuality = 'high';
     ctx.clearRect(0, 0, g.W, g.H);
     ctx.save();
-    if (g.shakeT > 0) { const m = g.shakeM * g.shakeT / g.shakeD; ctx.translate(rand(-m, m), rand(-m, m)); }
+    if (g.shakeT > 0) { // smooth wobble that fades out, instead of random jumps
+      const k = g.shakeT / g.shakeD, m = g.shakeM * k * k, q = performance.now() / 16;
+      ctx.translate(m * (Math.sin(q * 1.9) * 0.6 + Math.sin(q * 3.7) * 0.4), m * (Math.sin(q * 2.3 + 1) * 0.6 + Math.sin(q * 4.1) * 0.4));
+    }
     cur.draw(g, ctx);
     for (const r of g.rings) { ctx.globalAlpha = r.life * 0.8; circ(ctx, r.x, r.y, r.r, null, 4 * r.life + 1, r.col); }
     for (const p of g.parts) {
-      const k = clamp(p.life / 0.5, 0, 1); ctx.globalAlpha = k;
+      const k0 = clamp(p.life / 0.5, 0, 1), k = k0 * k0 * (3 - 2 * k0); ctx.globalAlpha = k;
       if (p.star) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot + p.life * 6); const s = p.r * 1.8 * (0.5 + k / 2); poly(ctx, [0, -s, s * 0.25, -s * 0.25, s, 0, s * 0.25, s * 0.25, 0, s, -s * 0.25, s * 0.25, -s, 0, -s * 0.25, -s * 0.25], p.col); ctx.restore(); }
       else circ(ctx, p.x, p.y, p.r * (0.4 + k * 0.6), p.col);
     }
     if (g.flashT > 0) { ctx.globalAlpha = 1; ctx.fillStyle = g.flashCol + (g.flashT / 0.15 * 0.35) + ')'; ctx.fillRect(-50, -50, g.W + 100, g.H + 100); }
     for (const t of g.texts) {
       ctx.globalAlpha = clamp(t.life * 2.5, 0, 1);
-      txt(ctx, t.s, t.x, t.y, t.size * (1 + Math.max(0, t.life - 0.8) * 2.5), t.col);
+      // pop in with a little overshoot, then settle
+      const a = clamp((1 - t.life) / 0.2, 0, 1), sc = a < 1 ? 0.5 + 0.5 * (1 + 2.7 * Math.pow(a - 1, 3) + 1.7 * Math.pow(a - 1, 2)) : 1;
+      txt(ctx, t.s, t.x, t.y, t.size * sc, t.col);
     }
     ctx.globalAlpha = 1; ctx.restore();
   }
+  const dts = [];
   function frame(ts) {
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(0.05, Math.max(0, (ts - last) / 1000)); last = ts;
+    let dt = Math.min(0.05, Math.max(0, (ts - last) / 1000)); last = ts;
+    // phones deliver frames a bit unevenly; use the screen's steady frame time when the frame is close to it
+    if (dt > 0) { dts.push(dt); if (dts.length > 15) dts.shift(); }
+    if (dts.length >= 5) { const m = [...dts].sort((a, b) => a - b)[dts.length >> 1]; if (Math.abs(dt - m) < m * 0.35) dt = m; }
     if (!cur || !g) return;
     if (cur.dom) { if (g.over && g.running) { g.running = false; if (onEnd) onEnd(g.result); } return; }
     step(dt); draw();
@@ -553,7 +589,7 @@ const E = (() => {
   const held = (gg, k) => KEYS[k].some((c) => gg.keys[c]);
 
   return {
-    TAU, rand, randi, clamp, pick, segDist, isTouch, C, art: A, txt,
+    TAU, rand, randi, clamp, pick, segDist, isTouch, C, art: A, txt, glide,
     sfx, tone, noise, audio, now, midi, music, setMute, isMuted: () => muted,
     games, byId, register, mount, run, begin, stop, KEYS, held,
     panel: (html, fn) => showPanel(html, fn, g), hidePanel,

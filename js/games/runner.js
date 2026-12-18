@@ -25,12 +25,12 @@
     },
     init(g) {
       g.gy = g.H - 64; g.py = g.gy; g.vy = 0; g.ground = true; g.duckT = 0; g.duck = false; g.speed = 330; g.off = 0;
-      g.dist = 0; g.mand = 0; g.obs = []; g.items = []; g.nextO = 1.4; g.nextI = 0.8; g.inv = 0; g.dbl = 0; g.sw = null;
+      g.dist = 0; g.mand = 0; g.pst = {}; g.land = 0; g.obs = []; g.items = []; g.nextO = 1.4; g.nextI = 0.8; g.inv = 0; g.dbl = 0; g.sw = null;
     },
     update(g, dt) {
       g.speed = Math.min(950, 330 + g.t * 9); const mv = g.speed * dt, gy = g.gy;
-      g.off += mv; g.dist += mv / 40; g.duckT -= dt; g.inv -= dt; g.dbl -= dt;
-      if (!g.ground) { g.vy += GR * dt; g.py += g.vy * dt; if (g.py >= gy) { g.py = gy; g.vy = 0; g.ground = true; } }
+      g.off += mv; g.dist += mv / 40; g.duckT -= dt; g.inv -= dt; g.dbl -= dt; g.land = Math.max(0, (g.land || 0) - dt);
+      if (!g.ground) { g.vy += GR * dt; g.py += g.vy * dt; if (g.py >= gy) { g.py = gy; g.land = g.vy > 300 ? 0.18 : 0; g.vy = 0; g.ground = true; g.burst(PX, gy, ['#e8d3b0', '#fff'], 6, 120, { gr: 300, size: 0.8 }); } }
       g.duck = g.ground && (E.held(g, 'down') || g.duckT > 0);
       // obstacles never closer than 0.95 s apart, so every jump can be landed in time
       if ((g.nextO -= dt) <= 0) { g.obs.push({ x: g.W + 50, star: g.t > 4 && Math.random() < 0.4, rot: 0 }); g.nextO = Math.max(0.95, E.rand(1.1, 2.0) - g.t / 100); }
@@ -75,7 +75,7 @@
       const gy = g.gy;
       A.sky(c, g.W, g.H, { gy }); A.houses(c, g.W, gy, g.off * 0.45, 0.85); A.ground(c, g.W, g.H, gy, g.off);
       for (const it of g.items) {
-        if (it.k === 'm') A.mandarin(c, it.x, it.y, 13, g.t * 2);
+        if (it.k === 'm') A.mandarin(c, it.x, it.y + Math.sin(g.t * 5 + it.x * 0.03) * 4, 13, g.t * 2);
         else if (it.k === 'crane') { A.circ(c, it.x, it.y, 30, 'rgba(255,240,160,.5)'); A.crane(c, it.x, it.y + Math.sin(g.t * 4) * 6, 32); }
         else { A.circ(c, it.x, it.y, 30, 'rgba(255,240,160,.5)'); A.sack(c, it.x, it.y, 0.8, false); }
       }
@@ -84,7 +84,11 @@
         else A.person(c, o.x, gy, 0.8, { head: 'inspector', robe: '#1f2f57', trim: E.C.gold, pose: 'run', flip: true, t: g.t + o.x * 0.01 });
       }
       if (g.inv > 0) { c.globalAlpha = 0.35 + 0.2 * Math.sin(g.t * 20); A.circ(c, PX, g.py - 45, 60, E.C.gold2); c.globalAlpha = 1; }
-      A.person(c, PX, g.py, 0.92, { head: 'santa', sword: true, pose: g.duck ? 'duck' : g.ground ? 'run' : 'jump', t: g.t });
+      // stretch while flying up, squash when landing
+      const sq = !g.ground ? E.clamp(1 - g.vy / 6000, 0.9, 1.12) : 1 - Math.sin((g.land / 0.18) * Math.PI) * 0.12;
+      c.globalAlpha = 0.25; c.fillStyle = '#000'; c.beginPath(); const shw = 30 * (1 - (gy - g.py) / 400);
+      c.ellipse(PX, gy + 2, Math.max(8, shw), Math.max(3, shw * 0.22), 0, 0, E.TAU); c.fill(); c.globalAlpha = 1;
+      A.person(c, PX, g.py, 0.92, { head: 'santa', sword: true, pose: g.duck ? 'duck' : g.ground ? 'run' : 'jump', t: g.t, st: g.pst, sq });
       A.hud(c, g.W, `${Math.floor(g.dist)} m`, `🍊 ${g.mand}`, g.dbl > 0 ? `x2 · ${Math.ceil(g.dbl)}s` : g.inv > 0 ? `Invincibil ${Math.ceil(g.inv)}s` : '');
     },
   });

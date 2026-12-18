@@ -80,11 +80,18 @@
       for (const h of g.halves) A.half(c, h.x, h.y, h.r, h.rot);
       for (const o of g.objs) o.star ? A.shuriken(c, o.x, o.y, o.r, o.rot) : A.mandarin(c, o.x, o.y, o.r, o.rot);
       if (g.trail.length > 1) {
-        c.lineCap = 'round'; c.lineJoin = 'round';
-        for (const [w, col] of [[14, 'rgba(255,240,200,.45)'], [5, '#fff']]) {
-          c.strokeStyle = col; c.lineWidth = w; c.beginPath();
-          g.trail.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y))); c.stroke();
+        // smooth, tapering blade: curves through the midpoints, thin at the tail, thick at the tip
+        const T = g.trail, n = T.length; c.lineCap = 'round'; c.lineJoin = 'round';
+        for (const [w, col] of [[18, 'rgba(255,240,200,.35)'], [7, '#fff']]) {
+          c.strokeStyle = col;
+          for (let i = 1; i < n; i++) {
+            const a = T[i - 1], b = T[i], p0 = i > 1 ? { x: (T[i - 2].x + a.x) / 2, y: (T[i - 2].y + a.y) / 2 } : a, m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+            const k = i / (n - 1), fade = Math.max(0, 1 - (g.t - b.t) / 0.12);
+            c.lineWidth = w * (0.25 + 0.75 * k) * (0.4 + 0.6 * fade); c.globalAlpha = 0.3 + 0.7 * k;
+            c.beginPath(); c.moveTo(p0.x, p0.y); c.quadraticCurveTo(a.x, a.y, i === n - 1 ? b.x : m.x, i === n - 1 ? b.y : m.y); c.stroke();
+          }
         }
+        c.globalAlpha = 1;
       }
       A.hud(c, g.W, `${g.score} p`, '♥'.repeat(Math.max(0, g.lives)) + '♡'.repeat(3 - Math.max(0, g.lives)));
     },
