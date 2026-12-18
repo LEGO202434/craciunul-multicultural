@@ -22,6 +22,7 @@
     const h = decodeURIComponent(location.hash.slice(1));
     if (h.startsWith('joc-') && E.byId[h.slice(4)]) return openGame(h.slice(4));
     E.stop();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     if (h === 'jocuri') show('games');
     else if (h.startsWith('clasament')) { show('board'); openBoard(h.split('-')[1]); }
     else show('home');

@@ -294,7 +294,7 @@ const E = (() => {
     if (o.st) {
       const st = o.st, now = performance.now(), dt = st.lt ? Math.min(0.1, (now - st.lt) / 1000) : 1; st.lt = now;
       if (!st.p || st.pose !== pose || dt >= 1) { if (!st.p || dt >= 1) st.p = { ...T }; st.pose = pose; }
-      const k = 1 - Math.exp(-dt * 22), kr = pose === 'run' ? 1 - Math.exp(-dt * 40) : k;
+      const k = 1 - Math.exp(-dt * 32), kr = pose === 'run' ? 1 - Math.exp(-dt * 40) : k;
       for (const n in T) st.p[n] += (T[n] - st.p[n]) * (n === 'l1' || n === 'l2' || n === 'ba' || n === 'fa' ? kr : k);
       P = st.p;
     }
@@ -345,7 +345,7 @@ const E = (() => {
     circ(c, W * 0.8, gy * 0.25, m * 0.13, o.night ? '#f6ead0' : C.red);
     [[0.08, 0.2, 0.28], [0.55, 0.42, 0.3], [0.2, 0.5, 0.18]].forEach(([x, y, w]) =>
       rrect(c, W * x, gy * y, W * w, Math.max(6, gy * 0.035), 99, o.night ? 'rgba(200,210,240,.35)' : 'rgba(242,201,76,.85)'));
-    const ph = gy * 0.42, f = (a, b) => [W * a, gy - ph * b];
+    const ph = Math.min(gy * 0.42, W * 0.32), f = (a, b) => [W * a, gy - ph * b];
     poly(c, [...f(0.02, 0), ...f(0.38, 1), ...f(0.5, 1), ...f(0.88, 0)], o.night ? '#2b3a66' : '#5d7bb5', 3);
     poly(c, [...f(0.31, 0.806), ...f(0.38, 1), ...f(0.5, 1), ...f(0.574, 0.806), ...f(0.53, 0.75), ...f(0.49, 0.83),
       ...f(0.44, 0.75), ...f(0.40, 0.83), ...f(0.35, 0.75)], '#fff', 3);
@@ -424,7 +424,9 @@ const E = (() => {
   function fitView() {
     if (!cur || cur.dom) return;
     const r = stageEl.getBoundingClientRect(); if (!r.width || !r.height) return;
-    const v = cur.view, H = v.H, W = Math.round(H * clamp(r.width / r.height, v.min, v.max));
+    const v = cur.view, ar = r.width / r.height; let H = v.H, W;
+    // tall: on a phone held upright, fill the whole screen (taller world) instead of leaving bars
+    if (v.tall && ar < v.min) { W = Math.round(H * v.min); H = Math.round(W / ar); } else W = Math.round(H * clamp(ar, v.min, v.max));
     // 1.5x pixel density is sharp enough and much faster on phones than 3x
     const sc = Math.min(r.width / W, r.height / H), dpr = Math.min(1.5, window.devicePixelRatio || 1);
     cv.style.width = Math.floor(W * sc) + 'px'; cv.style.height = Math.floor(H * sc) + 'px';
@@ -574,6 +576,7 @@ const E = (() => {
   }
   function begin() {
     audio(); hidePanel(); setButtons([]);
+    if (isTouch && document.fullscreenEnabled && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
     fitView(); g = newG();
     if (cur.dom) { domEl.innerHTML = ''; cur.mount(domEl, g); } else cur.init(g);
     g.running = true;
