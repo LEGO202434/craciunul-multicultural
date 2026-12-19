@@ -94,10 +94,13 @@ const LB = (() => {
     const flat = squash(norm(name));
     if (F.o && flat === F.o) return '';   // numele rezervat al autorului
     const fl = squash(norm(name.replace(/[1|]/g, 'l')));
-    const r1 = base(name), r2 = canon(name);
+    const r2 = canon(name);
     if (flat.includes('lego') || fl.includes('lego') || r2.includes('iego')) return 'Numele ăsta e rezervat.';
     if (r2.includes('ciau')) return 'Numele ăsta e rezervat.';
-    if (RAW_RE.test(r1) || CAN_RE.test(r2)) return 'Pune un nume valid.';
+    // whole name glued together only when it is spaced out („p u l a”); otherwise word by word, so „Pop Vlad” stays OK
+    const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    const parts = words.length < 2 || words.some((w) => w.length <= 2) ? [name, ...words] : words;
+    if (parts.some((p) => RAW_RE.test(base(p)) || CAN_RE.test(canon(p)))) return 'Pune un nume valid.';
     // nimic cu „clau” (Claudiu, Clau, Claudelu...), nici scris cu k/q sau cifre (kl4u)
     if ([flat, fl, looks(flat), looks(fl)].some((x) => x.includes('clau'))) return 'Numele ăsta e rezervat.';
     // "1" and "|" may stand for "i" or "l": check both readings
