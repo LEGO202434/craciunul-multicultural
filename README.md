@@ -12,7 +12,7 @@ Merge pe telefon, tabletă și calculator, fără cont și fără instalare.
 - `qr.png` – codul QR către site
 
 ## Muzica
-`assets/music/silent-night.mp3` – „Silent Night” (Franz X. Gruber, 1818, domeniu public), aranjament în stil japonez (koto și shakuhachi) făcut special pentru site.
+`assets/music/silent-night.mp3` – „Silent Night” în japoneză, de Pawpaw Charlie (YouTube), folosită cu permisiunea autorului. Creditul apare pe prima pagină.
 
 ## Cum schimb întrebările quiz-ului
 Deschide `js/quiz-questions.js`. Fiecare întrebare are `intrebare`, `variante` (2–4),

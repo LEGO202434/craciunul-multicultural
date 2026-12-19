@@ -99,8 +99,7 @@ const E = (() => {
   const setMute = (m) => setVol(m ? 0 : lastVol);
   const now = () => (ac ? ac.currentTime : performance.now() / 1000);
 
-  /* Background music: "Silent Night" (Franz X. Gruber, 1818, public domain),
-     Japanese-style arrangement (koto + shakuhachi) made for this site. */
+  /* Background music: "Silent Night" in Japanese by Pawpaw Charlie (YouTube), used with the author's permission. */
   const music = (() => {
     let want = false, el = null, mg = null;
     let playing = false;
@@ -113,7 +112,7 @@ const E = (() => {
       playing = true;
       if (!want || document.hidden) return;
       if (!el) {
-        el = new Audio('assets/music/silent-night.mp3'); el.loop = true; el.setAttribute('playsinline', '');
+        el = new Audio('assets/music/silent-night.mp3?v=2'); el.loop = true; el.setAttribute('playsinline', '');
         // through Web Audio, so the volume bar also works on iPhone (where audio.volume is ignored)
         const a = audio();
         if (a) { try { const src = a.createMediaElementSource(el); mg = a.createGain(); src.connect(mg); mg.connect(a.destination); el.volume = 1; } catch (e) { mg = null; } }
