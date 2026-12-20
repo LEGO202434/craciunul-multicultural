@@ -7,6 +7,12 @@
 
   E.mount({ canvas: $('#game'), stage: $('#stage'), panel: $('#panel'), controls: $('#controls'), dom: $('#quiz') });
   E.setVol(E.getVol());
+  // welcome window: once per visit (after scanning the QR code)
+  const wl = document.getElementById('welcome');
+  if (wl && !sessionStorage.getItem('cm_wl')) {
+    wl.classList.remove('hidden');
+    wl.querySelector('[data-wl]').addEventListener('click', () => { sessionStorage.setItem('cm_wl', '1'); wl.classList.add('hidden'); });
+  }
   // volume bar: tap the speaker button to open it
   const pop = document.createElement('div'); pop.className = 'volpop hidden';
   pop.innerHTML = '<button class="btn icon vmute" aria-label="Fără sunet">🔇</button><input type="range" min="0" max="100" step="1" aria-label="Volum"><b class="vval"></b>';

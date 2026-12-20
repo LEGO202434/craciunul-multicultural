@@ -194,3 +194,12 @@ html, body { overscroll-behavior: none; }
   background: linear-gradient(90deg, var(--red) var(--p, 80%), #f1e2bd var(--p, 80%)); touch-action: none; }
 .volpop input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: var(--gold2); border: 3px solid var(--ink); box-shadow: 0 2px 0 var(--ink); }
 .volpop input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--gold2); border: 3px solid var(--ink); }
+
+/* welcome window */
+#welcome { position: fixed; z-index: 60; }
+.pbox.welcome { text-align: center; max-width: 420px; }
+.welcome .wl-ico { font-size: 44px; line-height: 1; margin-bottom: 6px; }
+.welcome h2 { font-family: var(--serif); color: var(--red); margin: 4px 0 10px; }
+.welcome p { margin: 0 0 10px; line-height: 1.45; }
+.welcome .wl-small { opacity: .8; font-size: .95em; }
+.welcome .btn { margin-top: 6px; width: 100%; }
