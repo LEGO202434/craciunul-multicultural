@@ -28,22 +28,51 @@ const LB = (() => {
     const d = await db();
     // aduce mai multe scoruri și păstrează doar cel mai bun scor pentru fiecare nume
     const snap = await timeout(d.collection(id).orderBy('score', order).limit(200).get());
-    const seed = ((window.LB_SEED || {})[id] || []);
+    const seed = ((window.LB_SEED || {})[id] || []).map((r) => ({ ...r, seed: true }));
     const all = snap.docs.map((x) => x.data()).concat(seed).sort((a, b) => (order === 'asc' ? a.score - b.score : b.score - a.score));
     const seen = new Set(), rows = [];
     for (const r of all) {
-      const key = String(r.name || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+      const key = (r.seed ? '~' : '') + String(r.name || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
       if (seen.has(key) || checkName(String(r.name || ''))) continue; // ascunde și numele urâte puse pe ocolite
       seen.add(key); rows.push(r);
       if (rows.length === 20) break;
     }
     return rows;
   }
+  /* ---- each name belongs to one device (anonymous Firebase account) ---- */
+  const nameKey = (n) => n.toLowerCase().replace(/[ăâ]/g, 'a').replace(/î/g, 'i').replace(/[șş]/g, 's').replace(/[țţ]/g, 't').replace(/[^a-z0-9]+/g, '_');
+  let authP = null;
+  function uid() {
+    if (!authP) {
+      authP = (firebase.auth ? Promise.resolve() : load(BASE + 'firebase-auth-compat.js'))
+        .then(() => (firebase.auth().currentUser ? firebase.auth().currentUser : firebase.auth().signInAnonymously().then((c) => c.user)))
+        .then((u) => u.uid);
+      authP.catch(() => { authP = null; });
+    }
+    return timeout(authP);
+  }
+  // returns the device's uid if the name is now ours, null if name-claiming is not switched on in Firebase yet
+  async function claim(d, name) {
+    let me; try { me = await uid(); } catch (e) { return null; }
+    const ref = d.collection('names').doc(nameKey(name));
+    try {
+      return await timeout(d.runTransaction(async (tx) => {
+        const doc = await tx.get(ref);
+        if (doc.exists) { if (doc.data().uid !== me) { const e = new Error('name-taken'); e.code = 'name-taken'; throw e; } return me; }
+        tx.set(ref, { uid: me, name, ts: firebase.firestore.FieldValue.serverTimestamp() });
+        return me;
+      }));
+    } catch (e) {
+      if (e.code === 'name-taken') throw e;
+      return null; // rules without the names collection yet
+    }
+  }
   async function save(id, name, score, extra) {
     const d = await db();
-    await timeout(d.collection(id).add({
-      name, score: Math.round(score), extra: extra || {}, ts: firebase.firestore.FieldValue.serverTimestamp(),
-    }));
+    const me = await claim(d, name);
+    const row = { name, score: Math.round(score), extra: extra || {}, ts: firebase.firestore.FieldValue.serverTimestamp() };
+    if (me) row.uid = me;
+    await timeout(d.collection(id).add(row));
   }
 
   /* ---- personal best on this device ---- */

@@ -182,6 +182,7 @@
           msg.className = 'msg ok'; msg.innerHTML = `✔ Scor salvat! <a href="#clasament-${d.id}">Vezi clasamentul</a>`;
         } catch (err) {
           btn.disabled = false; msg.className = 'msg err';
+          if (err && err.code === 'name-taken') { msg.textContent = 'Numele ăsta e deja folosit de alt elev. Adaugă o inițială, de exemplu „' + name + ' C.”'; inp.focus(); return; }
           msg.textContent = 'Clasamentul nu este disponibil acum. Recordul tău rămâne salvat pe acest dispozitiv.';
           msg.insertAdjacentHTML('beforeend', `<br><small style="opacity:.6">(${esc(String(err && (err.code || err.message) || '?'))})</small>`);
         }
