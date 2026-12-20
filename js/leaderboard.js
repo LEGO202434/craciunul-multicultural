@@ -28,12 +28,14 @@ const LB = (() => {
     const d = await db();
     // aduce mai multe scoruri și păstrează doar cel mai bun scor pentru fiecare nume
     const snap = await timeout(d.collection(id).orderBy('score', order).limit(200).get());
+    const seed = ((window.LB_SEED || {})[id] || []);
+    const all = snap.docs.map((x) => x.data()).concat(seed).sort((a, b) => (order === 'asc' ? a.score - b.score : b.score - a.score));
     const seen = new Set(), rows = [];
-    for (const x of snap.docs) {
-      const r = x.data(), key = String(r.name || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+    for (const r of all) {
+      const key = String(r.name || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
       if (seen.has(key) || checkName(String(r.name || ''))) continue; // ascunde și numele urâte puse pe ocolite
       seen.add(key); rows.push(r);
-      if (rows.length === 10) break;
+      if (rows.length === 20) break;
     }
     return rows;
   }
