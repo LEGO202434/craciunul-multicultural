@@ -56,7 +56,7 @@
     mount(el, g) {
       const src = (window.QUIZ_QUESTIONS || []).filter((q) => q && q.intrebare && Array.isArray(q.variante) && q.variante.length >= 2);
       if (!src.length) { el.innerHTML = '<div class="qbox"><h2>Nu există întrebări.</h2><p>Adaugă întrebări în fișierul js/quiz-questions.js.</p></div>'; return; }
-      const qs = shuffle(src.slice()).map((q) => ({ q, opts: shuffle(q.variante.map((t, k) => ({ t, ok: k === q.corect - 1 }))) }));
+      const qs = shuffle(src.slice()).slice(0, 10).map((q) => ({ q, opts: shuffle(q.variante.map((t, k) => ({ t, ok: k === q.corect - 1 }))) }));
       active = { el, g, qs, i: 0, ok: 0 }; render(active);
     },
   });

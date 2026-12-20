@@ -7,63 +7,123 @@
    Ordinea întrebărilor și a variantelor se amestecă automat la fiecare joc. */
 window.QUIZ_QUESTIONS = [
   {
-    intrebare: "Ce mănâncă des japonezii de Crăciun?",
-    variante: ["Pui prăjit", "Sarmale", "Cozonac cu nucă", "Pește la cuptor"],
-    corect: 1,
-    explicatie: "Din anii '70, puiul prăjit a devenit o tradiție de Crăciun în Japonia. Multe familii îl comandă cu săptămâni înainte!"
-  },
-  {
-    intrebare: "Cum arată tortul de Crăciun japonez?",
-    variante: ["Pandișpan alb cu frișcă și căpșuni", "Tort de ciocolată neagră", "Turtă dulce cu miere", "Tort de înghețată verde"],
-    corect: 1,
-    explicatie: "„Kurisumasu kēki” este un pandișpan pufos cu frișcă albă și căpșuni roșii – culorile Crăciunului."
-  },
-  {
     intrebare: "Cum se spune „Crăciun fericit!” în japoneză?",
     variante: ["Merii Kurisumasu!", "Konnichiwa!", "Sayonara!", "Arigatō!"],
     corect: 1,
-    explicatie: "„Merii Kurisumasu” vine din englezescul „Merry Christmas”. Konnichiwa = bună ziua, Sayonara = la revedere, Arigatō = mulțumesc."
+    explicatie: "Vine din englezescul „Merry Christmas”. Konnichiwa = bună ziua, Sayonara = la revedere, Arigatō = mulțumesc."
   },
   {
-    intrebare: "Ce poartă Kichibei, Moș Crăciunul din sceneta noastră?",
-    variante: ["O sabie", "O umbrelă", "O chitară", "Un telefon"],
+    intrebare: "Ce floare este simbolul primăverii în Japonia?",
+    variante: ["Sakura, floarea de cireș", "Trandafirul", "Laleaua", "Floarea-soarelui"],
     corect: 1,
-    explicatie: "Sceneta se numește „Moș Crăciun cu sabie”: Kichibei este un Moș Crăciun samurai."
+    explicatie: "Sakura, floarea de cireș, e tema prezentării noastre."
   },
   {
-    intrebare: "Ce fruct apare în sceneta noastră?",
-    variante: ["Mandarina", "Banana", "Ananasul", "Pepenele"],
+    intrebare: "Cum își numesc japonezii țara?",
+    variante: ["Nihon sau Nippon", "Edo", "Sakura", "Kimono"],
     corect: 1,
-    explicatie: "Mandarinele sunt fructele de iarnă preferate ale japonezilor."
+    explicatie: "Nihon înseamnă „originea soarelui”, de aici „Țara Soarelui Răsare”."
   },
   {
-    intrebare: "În ce oraș are loc sceneta?",
-    variante: ["Tokyo", "București", "Paris", "New York"],
+    intrebare: "Ce este Muntele Fuji?",
+    variante: ["Un vulcan considerat sacru", "Un templu", "Un râu", "Un oraș"],
     corect: 1,
-    explicatie: "Povestea are loc în Tokyo, capitala Japoniei."
+    explicatie: "Muntele Fuji are 3.776 de metri și e un vulcan sacru pentru japonezi."
   },
   {
-    intrebare: "În ce an are loc povestea din scenetă?",
-    variante: ["1874", "2024", "1500", "1989"],
+    intrebare: "Cum se numește haina tradițională japoneză?",
+    variante: ["Kimono", "Ie", "Sari", "Poncho"],
     corect: 1,
-    explicatie: "În 1874 Japonia descoperea multe obiceiuri noi din Europa și America, printre care și Crăciunul."
+    explicatie: "Kimonoul are formă de T și se leagă cu o cingătoare lată numită obi."
   },
   {
-    intrebare: "Ce pasăre fac des japonezii din hârtie (origami)?",
-    variante: ["Cocorul", "Pinguinul", "Papagalul", "Struțul"],
+    intrebare: "Cum se salută japonezii?",
+    variante: ["Printr-o plecăciune", "Prin strângere de mână", "Cu un pupic pe obraz", "Bat palma"],
     corect: 1,
-    explicatie: "Cocorul de hârtie este un simbol al norocului. Se spune că 1000 de cocori îndeplinesc o dorință!"
+    explicatie: "Japonezii se înclină când se salută."
   },
   {
-    intrebare: "Din ce sunt făcute felinarele tradiționale japoneze?",
-    variante: ["Hârtie și bambus", "Sticlă", "Ciocolată", "Piatră"],
+    intrebare: "Ce fac japonezii când intră în casă?",
+    variante: ["Își scot pantofii", "Își pun pălăria", "Bat de trei ori din palme", "Cântă un cântec"],
     corect: 1,
-    explicatie: "Felinarele „chōchin” sunt din hârtie întinsă pe un schelet de bambus și sunt adesea roșii."
+    explicatie: "În casele japoneze nu se intră cu pantofii."
   },
   {
-    intrebare: "Care este cea mai importantă sărbătoare de iarnă pentru japonezi?",
-    variante: ["Anul Nou", "Halloween", "Ziua Îndrăgostiților", "Ziua Copilului"],
+    intrebare: "Cum se numește arta de a plia hârtia?",
+    variante: ["Origami", "Karate", "Sushi", "Kabuki"],
     corect: 1,
-    explicatie: "La Anul Nou familiile se adună, merg la templu și mănâncă mâncăruri speciale. Crăciunul e mai ales o zi veselă cu lumini și tort."
+    explicatie: "Din origami facem cocorii de hârtie de la finalul scenetei."
+  },
+  {
+    intrebare: "Ce înseamnă cocorul de hârtie?",
+    variante: ["Viață lungă, noroc și pace", "Ploaie", "Ghinion", "Ceartă"],
+    corect: 1,
+    explicatie: "De la Sadako Sasaki din Hiroshima, cocorul de hârtie a devenit simbolul păcii."
+  },
+  {
+    intrebare: "Ce fruct este „fructul iernii” în Japonia?",
+    variante: ["Mandarina (mikan)", "Banana", "Ananasul", "Pepenele"],
+    corect: 1,
+    explicatie: "Familiile japoneze mănâncă mandarine iarna, la masa încălzită kotatsu."
+  },
+  {
+    intrebare: "Din ce era făcută crucea pe care Hara a atârnat-o de tavan?",
+    variante: ["Din mandarine", "Din bețe de lemn", "Din hârtie", "Din gheață"],
+    corect: 1,
+    explicatie: "E adevărat: în 1874, Hara chiar a făcut o cruce din mandarine."
+  },
+  {
+    intrebare: "Cum era îmbrăcat Moș Crăciun la petrecerea lui Hara?",
+    variante: ["Ca un samurai, cu două săbii", "În roșu, cu reni", "Ca un ninja", "Ca un pescar"],
+    corect: 1,
+    explicatie: "Moșul purta kamishimo, ținuta samurailor, cu două săbii și perucă."
+  },
+  {
+    intrebare: "În ce oraș se petrece sceneta noastră?",
+    variante: ["Tokyo", "Paris", "București", "New York"],
+    corect: 1,
+    explicatie: "Sceneta se petrece în Tsukiji, cartierul străinilor din Tokyo, în 1874."
+  },
+  {
+    intrebare: "Ce face Kichibei cu sabia la final, în loc să lovească?",
+    variante: ["Taie o mandarină în două", "Taie bradul", "Își taie barba", "Taie sfoara cu crucea"],
+    corect: 1,
+    explicatie: "„Eu nu tai pe nimeni. Maxim… mandarine!”"
+  },
+  {
+    intrebare: "Cum se numește teatrul tradițional japonez cu „TOC! TOC!”?",
+    variante: ["Kabuki", "Opera", "Circul", "Baletul"],
+    corect: 1,
+    explicatie: "În kabuki, bețele de lemn fac „TOC! TOC!” la momentele importante."
+  },
+  {
+    intrebare: "Ce colindă cântă toată lumea la finalul scenetei?",
+    variante: ["Noapte liniștită (Kiyoshi Kono Yoru)", "Jingle Bells", "O, brad frumos", "La mulți ani"],
+    corect: 1,
+    explicatie: "„Kiyoshi Kono Yoru” înseamnă „Noapte liniștită” în japoneză."
+  },
+  {
+    intrebare: "Ce mănâncă multe familii japoneze de Crăciun azi?",
+    variante: ["Pui prăjit de la KFC", "Sarmale", "Cozonac", "Pizza"],
+    corect: 1,
+    explicatie: "Din 1974, după o reclamă, puiul de la KFC a devenit o tradiție de Crăciun."
+  },
+  {
+    intrebare: "Care este cea mai mare sărbătoare de familie în Japonia?",
+    variante: ["Anul Nou (Shōgatsu)", "Crăciunul", "Paștele", "Halloween"],
+    corect: 1,
+    explicatie: "De Crăciun e o seară pentru cupluri, iar sărbătoarea de familie e Anul Nou."
+  },
+  {
+    intrebare: "Ce este hanami?",
+    variante: ["Un picnic sub cireșii înfloriți", "Un dans cu săbii", "O mâncare picantă", "Un joc cu mingea"],
+    corect: 1,
+    explicatie: "Primăvara, japonezii fac picnic sub sakura."
+  },
+  {
+    intrebare: "Ce se bea la ceremonia japoneză a ceaiului?",
+    variante: ["Ceai verde matcha", "Ceai de mentă", "Cafea", "Suc de portocale"],
+    corect: 1,
+    explicatie: "Ceremonia ceaiului e un ritual liniștit, cu matcha."
   }
 ];
