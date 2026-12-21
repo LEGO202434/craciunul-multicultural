@@ -304,8 +304,8 @@ const E = (() => {
     // target angles for this pose
     const T = {
       l1: pose === 'jump' ? 0.9 : sw, l2: pose === 'jump' ? 0.35 : -sw,
-      ba: up ? 2.75 : pose === 'run' ? sw * 0.8 : pose === 'jump' ? 2.3 : 0.35,
-      fa: up ? -2.75 : pose === 'attack' ? -1.75 : pose === 'run' ? -sw * 0.8 : pose === 'jump' ? -2.3 : pose === 'hit' ? -2.6 : -0.3,
+      ba: up ? 2.75 : pose === 'read' ? -0.55 : pose === 'run' ? sw * 0.8 : pose === 'jump' ? 2.3 : 0.35,
+      fa: up ? -2.75 : pose === 'read' ? -0.65 : pose === 'attack' ? -1.75 : pose === 'run' ? -sw * 0.8 : pose === 'jump' ? -2.3 : pose === 'hit' ? -2.6 : -0.3,
       dk: pose === 'duck' ? 1 : 0, ln: pose === 'run' ? 0.09 : pose === 'jump' ? 0.05 : 0,
     };
     // o.st = a small object kept by the game: limbs glide to the new pose instead of snapping
@@ -326,7 +326,7 @@ const E = (() => {
     c.lineJoin = 'round'; c.lineCap = 'round'; if (o.alpha != null) c.globalAlpha = o.alpha;
     const leg = (lx, a) => { c.save(); c.translate(lx, -30); c.rotate(a); rect(c, -5, 0, 10, 26, o.legs || '#2b2b3a', 2.5); rect(c, -6, 24, 14, 6, C.ink); c.restore(); };
     leg(-7, P.l1); leg(7, P.l2);
-    if (pose === 'stand' || pose === 'up') c.translate(0, Math.sin(t * 3 + x * 0.01) * 1.6); // idle breathing
+    if (pose === 'stand' || pose === 'up' || pose === 'read') c.translate(0, Math.sin(t * 3 + x * 0.01) * 1.6); // idle breathing
     const arm = (side, a, withSword) => {
       c.save(); c.translate(side * 13, -60); c.rotate(a);
       rect(c, -5, 0, 10, 24, robe, 2.5);
@@ -344,13 +344,23 @@ const E = (() => {
     rect(c, -20, -32, 40, 5, o.trim || '#fff');
     poly(c, [-8, -64, 0, -50, 8, -64], o.trim || '#fff', 2);
     rect(c, -17, -47, 34, 6, o.belt || C.gold, 2);
-    c.save(); c.translate(0, -76); (HEADS[o.head] || HEADS.santa)(c, t, o);
+    c.save(); c.translate(0, -76); if (pose === 'read') c.rotate(0.22); (HEADS[o.head] || HEADS.santa)(c, t, o);
     if ((t + x * 0.037) % 3.4 < 0.13) { // blink
       const ey = { santa: -3, inspector: -2, uncle: -1, ninja: -1 }[o.head] ?? -3;
       for (const ex of [-4.5, 4.5]) { circ(c, ex, ey, 2.6, C.skin); c.strokeStyle = C.ink; c.lineWidth = 1.6; c.beginPath(); c.moveTo(ex - 2.2, ey); c.lineTo(ex + 2.2, ey); c.stroke(); }
     }
     c.restore();
     arm(1, frontA, o.sword && pose === 'attack');
+    if (pose === 'read') {
+      // little notebook held in both hands, with a line being written
+      c.save(); c.translate(17, -42); c.rotate(-0.45);
+      rect(c, -12, -8, 24, 16, '#fffaf0', 2); c.fillStyle = C.red; c.fillRect(-12, -8, 3.5, 16);
+      c.strokeStyle = '#8a94b3'; c.lineWidth = 1.3;
+      const w = (t * 0.7 + x * 0.003) % 1;
+      for (let i = 0; i < 3; i++) { const L = i < 2 ? 15 : 15 * w; c.beginPath(); c.moveTo(-6, -3.5 + i * 4.2); c.lineTo(-6 + L, -3.5 + i * 4.2); c.stroke(); }
+      circ(c, -12, 4, 4.5, C.skin, 2); circ(c, 12, 4, 4.5, C.skin, 2);
+      c.restore();
+    }
     if (o.sack) A.sack(c, 0, -112, 1, true);
     c.restore();
   };

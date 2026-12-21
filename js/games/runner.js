@@ -43,7 +43,7 @@
     preview(c, W, H, t) {
       const gy = 170, off = t * 150, ix = 320 - (off % 420), d = ix - 70;
       A.sky(c, W, H, { gy }); A.houses(c, W, gy, off * 0.45, 0.6); A.ground(c, W, H, gy, off);
-      A.person(c, ix, gy, 0.55, { head: 'inspector', robe: '#1f2f57', trim: E.C.gold, pose: 'run', flip: true, t });
+      A.person(c, ix, gy, 0.55, { head: 'inspector', robe: '#1f2f57', trim: E.C.gold, pose: 'read', flip: true, t });
       const jmp = d > -40 && d < 70, y = jmp ? gy - Math.sin((70 - d) / 110 * Math.PI) * 70 : gy;
       A.person(c, 70, y, 0.6, { head: 'santa', sword: true, pose: jmp ? 'jump' : 'run', t });
       for (let i = 0; i < 3; i++) A.mandarin(c, ((500 - off * 1 + i * 30) % 420) - 40, gy - 20, 8, t);
@@ -142,7 +142,7 @@
         if (o.star) { c.globalAlpha = 0.25; A.shuriken(c, o.x + 18, gy - 80, 13, o.rot - 0.6); c.globalAlpha = 1; A.shuriken(c, o.x, gy - 80, 15, o.rot); }
         else {
           c.globalAlpha = 0.22; c.fillStyle = '#000'; c.beginPath(); c.ellipse(o.x, gy + 2, 24, 5, 0, 0, E.TAU); c.fill(); c.globalAlpha = 1;
-          A.person(c, o.x, gy, 0.8, { head: 'inspector', robe: '#1f2f57', trim: C.gold, pose: 'run', flip: true, t: t + o.x * 0.01 });
+          A.person(c, o.x, gy, 0.8, { head: 'inspector', robe: '#1f2f57', trim: C.gold, pose: 'read', flip: true, t: t + o.x * 0.01 });
         }
       }
       // shadow
